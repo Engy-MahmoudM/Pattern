@@ -1,0 +1,39 @@
+classDiagram
+    class CommandHistory {
+        <<Invoker>>
+        -vector~shared_ptr~Command~~ stack_
+        +run(command)
+        +undoLast()
+    }
+    class Command {
+        <<Abstract Command>>
+        +execute()* void
+        +undo()* void
+    }
+    class ResolveClaimsCommand {
+        <<Concrete Command>>
+        -SurplusService& service_
+        -int postId_
+        +execute()
+        +undo()
+    }
+    class CancelClaimCommand {
+        <<Concrete Command>>
+        -SurplusService& service_
+        -int postId_
+        -shared_ptr~Receiver~ previousWinner_
+        +execute()
+        +undo()
+    }
+    class SurplusService {
+        <<Receiver / Facade>>
+        +executeResolveClaims(postId) int
+        +undoResolveClaims(postId)
+        +executeCancelClaim(postId)
+        +undoCancelClaim(postId, winner, requests)
+    }
+    CommandHistory o-- Command : stores stack
+    Command <|-- ResolveClaimsCommand
+    Command <|-- CancelClaimCommand
+    ResolveClaimsCommand --> SurplusService : calls
+    CancelClaimCommand --> SurplusService : calls

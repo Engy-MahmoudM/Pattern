@@ -314,3 +314,33 @@
 - **Open-closed proof:** Uses the already-registered `CLOSEST_FIRST` strategy and existing `EventType::PostUrgent` hook.
 - **Test result:** Built with 0 warnings; `ctest` passed 9/9 (`features` with 6 checks).
 - **Likely discussion question:** *How does `PostUrgent` reach receivers outside the post's original area?* `Receiver::wants(EventType::PostUrgent, post)` checks `wantedTypes` only and skips the `wantedAreas` check, while `PostBoard` remains unchanged.
+
+### Step 16: Tier 2 patterns (Decorator, Command, Adapter), GUI controls, and UML
+- **What was built:**
+  - `core/patterns/decorator/pickup_service.h`, `pickup_options.h`, `pickup_options.cpp` — `PickupService`, `BasicPickup`, `PickupOption`, `DeliveryOption`, `RefrigeratedOption`.
+  - `core/patterns/command/command.h`, `commands.h`, `commands.cpp` — `Command`, `CommandHistory`, `ResolveClaimsCommand`, `CancelClaimCommand`.
+  - `core/patterns/adapter/fake_services.h`, `notification_channel.h`, `channels.h`, `channels.cpp` — `NotificationChannel`, `FakeSmsApi`/`FakeWhatsAppApi`/`FakeEmailApi`, and `SmsChannel`/`WhatsAppChannel`/`EmailChannel`.
+  - `core/models/food_post.*`, `core/models/users.*`, `core/patterns/state/*`, `core/patterns/facade/surplus_service.*`, `core/protocol/command_router.cpp`, `core/apps/demo_main.cpp` — integrated `ADD_OPTION`, `UNDO`, `SET_CHANNEL`, and demo step 9.
+  - `gui/tabs/board_tab.py`, `gui/tabs/receiver_tab.py` — added **Undo**, **Delivery**/**Refrigerated** checkboxes + **Apply options**, and **Channel** dropdown (`SMS`, `WHATSAPP`, `EMAIL`).
+  - `tests/test_decorator.cpp`, `tests/test_command.cpp`, `tests/test_adapter.cpp`, `CMakeLists.txt` — dedicated unit/integration tests for each Tier 2 pattern.
+  - `docs/uml/decorator.mmd`, `docs/uml/command.mmd`, `docs/uml/adapter.mmd`, `docs/uml/overall.mmd` — Mermaid UML diagrams updated with Tier 2.
+- **Pattern roles:**
+  | Pattern | Role | Class | File |
+  | --- | --- | --- | --- |
+  | Decorator | Component / Concrete / Decorator | `PickupService`, `BasicPickup`, `PickupOption`, `DeliveryOption`, `RefrigeratedOption` | `core/patterns/decorator/*` |
+  | Command | Command / Concrete / Invoker / Receiver | `Command`, `ResolveClaimsCommand`, `CancelClaimCommand`, `CommandHistory`, `SurplusService` | `core/patterns/command/*` |
+  | Adapter | Target / Adapters / Adaptees | `NotificationChannel`, `SmsChannel`, `WhatsAppChannel`, `EmailChannel`, `Fake*Api` | `core/patterns/adapter/*` |
+- **Design problem it solves:**
+  - Decorator avoids subclass explosion for combinations like delivery + refrigerated handling.
+  - Command turns `resolveClaims` and `cancelClaim` into undoable objects with saved state.
+  - Adapter hides incompatible third-party SMS/WhatsApp/Email method signatures behind one `NotificationChannel::send` interface.
+- **How it works:** `FoodPost` holds a `PickupService` wrapped dynamically by `DeliveryOption`/`RefrigeratedOption`; `SurplusService` runs `ResolveClaimsCommand`/`CancelClaimCommand` through `CommandHistory`; `Receiver::update` writes to `inbox` and sends via `NotificationChannel`:
+  ```cpp
+  if (channel_ && !inbox.empty()) {
+      channel_->send(name, inbox.back());
+  }
+  ```
+- **Low coupling / high cohesion:** `FoodPost` only depends on abstract `PickupService`, `Receiver` only depends on abstract `NotificationChannel`, and `CommandHistory` only depends on abstract `Command`.
+- **Open-closed proof:** Adding a new pickup option, a new undoable command, or a new notification channel (e.g., Push notification) only adds a new subclass and one registration line in `SurplusService`.
+- **Test result:** Built with 0 warnings; `ctest` passed 12/12 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade`, `protocol`, `features`, `decorator`, `command`, `adapter`); `build\demo.exe` completed steps 1–10; GUI Tier 2 controls passed.
+- **Likely discussion question:** *Why does `CancelClaimCommand::undo()` refuse to undo if the post already expired or got a new winner?* Because restoring the old winner after expiry or after someone else already claimed the post would break the post's State invariants.

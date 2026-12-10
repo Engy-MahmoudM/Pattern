@@ -58,6 +58,12 @@ class BoardTab(ttk.Frame):
         ttk.Button(bar, text="Resolve claims", command=self._resolve).pack(side="left", padx=4)
         ttk.Button(bar, text="Cancel claim", command=self._cancel).pack(side="left", padx=4)
         ttk.Button(bar, text="Confirm pickup", command=self._pickup).pack(side="left", padx=4)
+        ttk.Button(bar, text="Undo", command=self._undo).pack(side="left", padx=4)
+        self.delivery_var = tk.BooleanVar(value=False)
+        self.fridge_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(bar, text="Delivery", variable=self.delivery_var).pack(side="left", padx=4)
+        ttk.Checkbutton(bar, text="Refrigerated", variable=self.fridge_var).pack(side="left", padx=4)
+        ttk.Button(bar, text="Apply options", command=self._apply_options).pack(side="left", padx=4)
 
     def _build_history(self):
         box = ttk.LabelFrame(self, text="Selected Post History", padding=6)
@@ -92,6 +98,32 @@ class BoardTab(ttk.Frame):
     def _pickup(self):
         self._run_post_action("CONFIRM_PICKUP")
 
+    def _undo(self):
+        ok, msg, _ = self.client.send("UNDO")
+        if not ok:
+            messagebox.showerror("Undo failed", msg)
+            return
+        self.refresh_all()
+
+    def _apply_options(self):
+        post_id = self._selected_post_id()
+        if post_id is None:
+            return
+        if not self.delivery_var.get() and not self.fridge_var.get():
+            messagebox.showerror("Option error", "Select Delivery or Refrigerated first.")
+            return
+        if self.delivery_var.get():
+            ok, msg, _ = self.client.send(f"ADD_OPTION|{post_id}|DELIVERY")
+            if not ok:
+                messagebox.showerror("Option failed", msg)
+                return
+        if self.fridge_var.get():
+            ok, msg, _ = self.client.send(f"ADD_OPTION|{post_id}|REFRIGERATED")
+            if not ok:
+                messagebox.showerror("Option failed", msg)
+                return
+        self.refresh_all()
+
     def _on_select(self, _event):
         self._load_selected_history()
 
@@ -110,6 +142,10 @@ class BoardTab(ttk.Frame):
                 self.history_list.insert(tk.END, line[5:])
 
     def refresh(self):
+        prev_id = None
+        selected = self.tree.selection()
+        if selected:
+            prev_id = self.tree.item(selected[0], "values")[0]
         for item in self.tree.get_children():
             self.tree.delete(item)
         state_f = self.state_filter.get().strip()
@@ -128,5 +164,7 @@ class BoardTab(ttk.Frame):
                     parts[1], parts[2], parts[3], state_name, parts[5],
                     parts[6], parts[7], parts[8], urgent,
                 )
-                self.tree.insert("", "end", values=vals, tags=(state_name,))
+                row_id = self.tree.insert("", "end", values=vals, tags=(state_name,))
+                if prev_id is not None and parts[1] == prev_id:
+                    self.tree.selection_set(row_id)
         self._load_selected_history()

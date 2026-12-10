@@ -15,6 +15,9 @@ classDiagram
         +cancelClaim(postId)
         +confirmPickup(postId)
         +advanceTime(minutes)
+        +undo()
+        +addPickupOption(postId, option)
+        +setReceiverChannel(receiverId, channel)
     }
     class PostFactory {
         <<Factory Creator>>
@@ -31,14 +34,23 @@ classDiagram
     class PickupStrategy {
         <<Abstract Strategy>>
     }
+    class CommandHistory {
+        <<Command Invoker>>
+    }
     class FoodPost {
         <<Product / State Context>>
     }
     class PostState {
         <<Abstract State>>
     }
+    class PickupService {
+        <<Decorator Component>>
+    }
     class Observer {
         <<Abstract Observer>>
+    }
+    class NotificationChannel {
+        <<Adapter Target>>
     }
     PythonTkinterGUI ..> CommandRouter : text commands
     CommandRouter --> SurplusService : calls only Facade
@@ -47,7 +59,10 @@ classDiagram
     SurplusService --> PostRepository
     SurplusService --> PostBoard
     SurplusService --> PickupStrategy
+    SurplusService --> CommandHistory
     PostRepository o-- FoodPost
     PostFactory ..> FoodPost : builds
     FoodPost o-- PostState : current state
+    FoodPost o-- PickupService : pickup options
     PostBoard o-- Observer : notifies
+    Observer --> NotificationChannel : Tier 2 alerts

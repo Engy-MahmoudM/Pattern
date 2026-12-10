@@ -22,6 +22,14 @@ class ReceiverTab(ttk.Frame):
         self.receiver_combo.bind("<<ComboboxSelected>>", self._on_receiver_changed)
         self.receiver_combo.pack(side="left", padx=4)
 
+        ttk.Label(bar, text="Channel:").pack(side="left", padx=8)
+        self.channel_combo = ttk.Combobox(
+            bar, values=["SMS", "WHATSAPP", "EMAIL"], state="readonly", width=12
+        )
+        self.channel_combo.set("SMS")
+        self.channel_combo.bind("<<ComboboxSelected>>", self._on_channel_changed)
+        self.channel_combo.pack(side="left", padx=4)
+
     def _build_inbox(self):
         box = ttk.LabelFrame(self, text="Receiver Inbox", padding=6)
         box.pack(fill="x", pady=4)
@@ -47,6 +55,18 @@ class ReceiverTab(ttk.Frame):
 
     def _on_receiver_changed(self, _event):
         self._refresh_inbox()
+
+    def _on_channel_changed(self, _event):
+        selected = self.receiver_combo.get()
+        if selected not in self.receiver_ids:
+            return
+        receiver_id = self.receiver_ids[selected]
+        channel = self.channel_combo.get()
+        ok, msg, _ = self.client.send(f"SET_CHANNEL|{receiver_id}|{channel}")
+        if not ok:
+            messagebox.showerror("Channel error", msg)
+            return
+        self.refresh_all()
 
     def _request_claim(self):
         selected_receiver = self.receiver_combo.get()

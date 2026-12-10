@@ -1,0 +1,30 @@
+classDiagram
+    class PickupService {
+        <<Abstract Component>>
+        +describe()* string
+        +effortPoints()* int
+    }
+    class BasicPickup {
+        <<Concrete Component>>
+        +describe() string
+        +effortPoints() int
+    }
+    class PickupOption {
+        <<Abstract Decorator>>
+        #shared_ptr~PickupService~ inner_
+    }
+    class DeliveryOption {
+        <<Concrete Decorator>>
+        +describe() string
+        +effortPoints() int
+    }
+    class RefrigeratedOption {
+        <<Concrete Decorator>>
+        +describe() string
+        +effortPoints() int
+    }
+    PickupService <|-- BasicPickup
+    PickupService <|-- PickupOption
+    PickupOption o-- PickupService : wraps inner_
+    PickupOption <|-- DeliveryOption
+    PickupOption <|-- RefrigeratedOption

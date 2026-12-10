@@ -96,6 +96,19 @@ int main() {
         std::cout << "  History: " << history[i] << "\n";
     }
 
+    std::cout << "\n=== 9. (Tier 2) Add delivery, then undo a cancel ===\n";
+    PostData tier2Post{"cooked", "Soup pots", "pots", "", 5, 240, 0, 0, {"none"}, true};
+    PostResult post4 = service.postFood(d2, tier2Post);
+    service.addPickupOption(post4.postId, "DELIVERY");
+    std::cout << "Pickup service: " << service.getPickupDescription(post4.postId)
+              << " (effort=" << service.getPickupEffort(post4.postId) << ")\n";
+    service.requestClaim(post4.postId, r1);
+    service.resolveClaims(post4.postId);
+    service.cancelClaim(post4.postId);
+    service.undo();
+    std::cout << "After undo cancel, post #4 state: "
+              << service.listPosts(PostFilter{"", "", ""})[3]->stateName() << "\n";
+
     std::cout << "\n=== 10. Impact summary ===\n";
     std::vector<SummaryStat> stats = service.getSummary();
     for (std::size_t i = 0; i < stats.size(); ++i) {
