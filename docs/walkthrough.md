@@ -225,3 +225,51 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** a "LargestGroupFirst" rule = one new class implementing `choose` and `name` (new code) + one `if (name == "LARGEST_GROUP")` line in `SurplusService::setStrategy`. `FoodPost`, the states and the other strategies do not change.
 - **Test result:** `test_strategy`: 11 PASS, 0 FAIL (same 4 requests give Omar / Hope / Sara for the three strategies, -1 on empty x3, charity fallback, both tie rules, names, and a real `FoodPost` resolved through a `shared_ptr<PickupStrategy>` gives Hope). `ctest`: 6/6 passed. 0 warnings.
 - **Likely discussion question:** *Strategy: how is it different from State?* A Strategy is chosen from outside (the admin picks the pickup rule) to swap one algorithm, and it never changes by itself. A State changes by itself as the post moves through its life (Live to Reserved to PickedUp).
+
+### Step 9: Facade and console demo
+- **What was built:**
+  - `core/patterns/facade/surplus_service.h`: `SurplusService` plus the plain data types it hands out (`PostResult`, `PostFilter`, `PostSummary`, `UserSummary`, `SummaryStat`).
+  - `core/patterns/facade/surplus_service.cpp`: registration, `postFood`, claim actions, `advanceTime`, `setStrategy`.
+  - `core/patterns/facade/surplus_service_queries.cpp`: lookups and read-only getters (split off so each file stays near 150 lines).
+  - `core/apps/demo_main.cpp`: the scripted demo (spec section 16, steps 1-8 and 10).
+  - `tests/test_facade.cpp`: 21 checks.
+  - `CMakeLists.txt`: new `demo` target; `facade` added to `TEST_NAMES`.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h` |
+  | Subsystems | `PostFactory`, validator chain (`buildDefaultChain`), `PostRepository`, `PostBoard`, current `PickupStrategy`, `Clock` | their own folders |
+  | Clients | `demo_main.cpp` (now), `CommandRouter` (step 10) | `core/apps/`, `core/protocol/` |
+- **Design problem it solves:** in the baseline, `main` called create, validate, publish, store and notify by hand, and repeated those steps for every post. Every caller had to know every subsystem. Now a caller makes one call, `postFood(donorId, data)`, and the Facade runs the five steps in the right order.
+- **How it works:** the Facade owns one of each subsystem. Each public method finds the objects by id, asks the post's State to do the action (which throws `InvalidActionError` if the action is illegal) and, only if that worked, raises the event on the board:
+  ```cpp
+  std::shared_ptr<FoodPost> post = factory_->createPost(nextPostId_, donor, located, clock_.now());  // 1. create
+  ValidationResult safety = safetyChain_->check(*post, clock_.now());                                // 2. validate
+  if (!safety.ok) {
+      return PostResult{false, 0, safety.reason};   // a rejection is a normal result, not an exception
+  }
+  post->publish();                                   // 3. publish
+  repository_->add(post);                            // 4. store
+  board_->publishEvent(EventType::PostLive, *post);  // 5. alert
+  ```
+  `advanceTime` moves the clock, then expires every open post whose `expiresAt` has passed and raises `PostExpired`.
+- **Low coupling / high cohesion:** `surplus_service.h` only *forward-declares* `PostFactory`, `Validator`, `PostRepository`, `PostBoard` and `PickupStrategy`. The getters return plain copies (`PostSummary`, `UserSummary`), never `FoodPost` objects. So the demo and the test include only the Facade header and cannot call `post->publish()` directly. Checked with `grep`: `core/apps/` and `tests/test_facade.cpp` include no factory, chain, state, observer or strategy header.
+- **Assumptions:**
+  - Registering a user also subscribes it to the board (demo step 1 "subscribe the receivers").
+  - A post takes its area and x/y from its donor.
+  - A rejected post is not stored and does not use up an id.
+  - A post expires when `now >= expiresAt`.
+  - `getInbox` accepts any user id, because donors have inboxes too.
+  - `getSummary` currently counts posts per state and `mealsSaved` (the quantity of picked-up posts). Per-donor numbers (F17) and urgency (F13: `PostUrgent`, closest-first when urgent) come in step 15.
+  - Demo step 9 (Tier 2: delivery and undo) is skipped until step 16.
+- **Open-closed proof:** a new pickup rule needs one new strategy class plus one `else if (name == "...")` line in `SurplusService::setStrategy`, the strategy list. A new safety rule needs one validator class plus one `addToEnd` line in `buildDefaultChain()`. In both cases the Facade's actions, the demo and the tests do not change.
+- **Test result:** `test_facade` passed 21 checks with 0 failures. It covers rejections, alerts, both strategies, cancel, illegal actions, unknown ids, expiry with a late claim, pickup history, the summary and the clock. `ctest` passed 7 of 7 tests, with 0 warnings. `build/Debug/demo.exe` printed the full flow:
+  - The unsafe post was rejected with "Expiry time is already past".
+  - Only Hope Kitchen and Sara were alerted.
+  - FIRST_COME gave post #1 to Omar, and CLOSEST_FIRST gave post #2 to Sara.
+  - After Sara cancelled, post #2 was Live again with a `[ClaimCancelled]` alert.
+  - Post #2 expired at minute 154, and the late claim was refused.
+  - Post #1 was picked up and its history printed.
+  - The summary showed `mealsSaved: 20`.
+- **Likely discussion question:** *What does the protocol layer know about?* Only the Facade (`SurplusService`) and plain data types such as `PostData` and `PostSummary`. It never sees the factory, the chain, the states or the board, so any of them can change without touching the protocol or the GUI.
