@@ -302,3 +302,15 @@
 - **Open-closed proof:** Switching pickup strategies in `TimeTab` sends the strategy name to `SurplusService::setStrategy`, which resolves it via the Facade's strategy registry.
 - **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; GUI simulation passed manual checks 1–8 (`Resolved winner: Maadi Shelter`, `Check6 state after cancel: Live`, `Check7 state+tag: Expired ['Expired']`, `Check8 server stopped: True`).
 - **Likely discussion question:** *What happens in the GUI when the user closes the window?* `SecondServingApp.on_close()` calls `BackendClient.close()`, which sends `QUIT` over `stdin` and waits for `server.exe` to exit cleanly before destroying the Tkinter window.
+
+### Step 15: Urgency mode (F13) and Impact Summary (F17)
+- **What was built:**
+  - `core/patterns/facade/surplus_service.cpp` — enhanced `getSummary()` to include per-donor `meals_saved` and `expired` counts alongside global totals (F17), working with `advanceTime()` urgency mode (F13).
+  - `tests/test_features.cpp`, `CMakeLists.txt` — tests F13 urgency flag, area-bypassing `PostUrgent` alert, automatic switch to `CLOSEST_FIRST`, and F17 global + per-donor stats (`features` test).
+- **Pattern roles:** Combines State (`LiveState` / `FoodPost::urgent`), Observer (`PostUrgent` ignoring `Receiver` area filter), Strategy (auto-switching to `ClosestFirst`), and Facade (`SurplusService::advanceTime` and `getSummary`).
+- **Design problem it solves:** Food about to expire within 30 minutes needs wider visibility and faster pickup than normal posts, and teams/donors need aggregate + per-donor waste-reduction metrics.
+- **How it works:** When `advanceTime()` sees a `Live` post with `<= 30` minutes remaining, it marks `post->urgent = true`, switches `currentStrategy_` to `CLOSEST_FIRST`, and publishes `EventType::PostUrgent`, which `Receiver::wants()` accepts for matching food types regardless of area. Optional F18 (save/load) was skipped per priority order so Tier 2 can be implemented cleanly.
+- **Low coupling / high cohesion:** Urgency coordinates existing abstractions (`Observer::wants`, `PickupStrategy`, `PostRepository`) without adding special-case branches inside `PostBoard` or `PostRepository`.
+- **Open-closed proof:** Uses the already-registered `CLOSEST_FIRST` strategy and existing `EventType::PostUrgent` hook.
+- **Test result:** Built with 0 warnings; `ctest` passed 9/9 (`features` with 6 checks).
+- **Likely discussion question:** *How does `PostUrgent` reach receivers outside the post's original area?* `Receiver::wants(EventType::PostUrgent, post)` checks `wantedTypes` only and skips the `wantedAreas` check, while `PostBoard` remains unchanged.

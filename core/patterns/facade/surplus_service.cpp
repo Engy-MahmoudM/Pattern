@@ -186,7 +186,7 @@ std::vector<SummaryStat> SurplusService::getSummary() const {
             reservedCount = reservedCount + 1;
         }
     }
-    return {
+    std::vector<SummaryStat> stats = {
         SummaryStat{"total_posts", std::to_string(posts.size())},
         SummaryStat{"meals_saved", std::to_string(mealsSaved)},
         SummaryStat{"posts_picked_up", std::to_string(pickedUpCount)},
@@ -194,6 +194,23 @@ std::vector<SummaryStat> SurplusService::getSummary() const {
         SummaryStat{"posts_live", std::to_string(liveCount)},
         SummaryStat{"posts_reserved", std::to_string(reservedCount)}
     };
+    for (std::size_t d = 0; d < donors_.size(); ++d) {
+        int dMeals = 0;
+        int dExpired = 0;
+        for (std::size_t i = 0; i < posts.size(); ++i) {
+            if (posts[i]->donor && posts[i]->donor->id == donors_[d]->id) {
+                if (posts[i]->stateName() == "PickedUp") {
+                    dMeals = dMeals + posts[i]->quantity;
+                } else if (posts[i]->stateName() == "Expired") {
+                    dExpired = dExpired + 1;
+                }
+            }
+        }
+        stats.push_back(SummaryStat{
+            "donor_" + donors_[d]->name,
+            "meals_saved=" + std::to_string(dMeals) + ",expired=" + std::to_string(dExpired)});
+    }
+    return stats;
 }
 
 int SurplusService::getClock() const {
