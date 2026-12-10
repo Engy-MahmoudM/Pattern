@@ -290,3 +290,15 @@
 - **Open-closed proof:** Adding these two tabs required zero changes to the C++ backend or existing tabs beyond registering them in `gui/main.py`.
 - **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; GUI simulation passed manual checks 3, 4, and 5 (`Check3 rejected: True`, `Check4 board rows: 1`, `Check5 state: Reserved`).
 - **Likely discussion question:** *Where do the safety rejection messages shown in the Donor tab come from?* They come directly from the C++ Chain of Responsibility (`Validator::check`) via `ERROR|<reason>` returned by `CommandRouter`; the GUI never validates shelf life or allergens.
+
+### Step 14: GUI Part 3 (`TimeTab` and full manual checklist)
+- **What was built:**
+  - `gui/tabs/time_tab.py` — `TimeTab` showing the simulated clock (`GET_CLOCK`), `+30 min` / `+2 hours` / `+6 hours` buttons (`ADVANCE_TIME`), pickup rule dropdown (`SET_STRATEGY`), and impact summary table (`GET_SUMMARY`).
+  - `gui/main.py` — registered `TimeTab` in the notebook and `refresh_all()`.
+- **Pattern roles:** Presentation screen driving `Clock`, `PickupStrategy`, and `SurplusService::getSummary()` solely through the text protocol.
+- **Design problem it solves:** Lets users fast-forward simulated time to trigger urgency/expiry, switch pickup strategies at runtime, and monitor impact metrics without touching C++ code.
+- **How it works:** Clicking `+2 hours` sends `ADVANCE_TIME|120`, then calls `refresh_all()`, which reloads the clock label, impact summary table, and colored post states on the Board tab.
+- **Low coupling / high cohesion:** `TimeTab` stores zero local clock or strategy state; it always reads the authoritative clock and summary from `BackendClient.send(...)`.
+- **Open-closed proof:** Switching pickup strategies in `TimeTab` sends the strategy name to `SurplusService::setStrategy`, which resolves it via the Facade's strategy registry.
+- **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; GUI simulation passed manual checks 1–8 (`Resolved winner: Maadi Shelter`, `Check6 state after cancel: Live`, `Check7 state+tag: Expired ['Expired']`, `Check8 server stopped: True`).
+- **Likely discussion question:** *What happens in the GUI when the user closes the window?* `SecondServingApp.on_close()` calls `BackendClient.close()`, which sends `QUIT` over `stdin` and waits for `server.exe` to exit cleanly before destroying the Tkinter window.
