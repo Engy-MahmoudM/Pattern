@@ -1,0 +1,53 @@
+classDiagram
+    class PythonTkinterGUI {
+        <<External GUI Client>>
+        stdin/stdout pipe protocol
+    }
+    class CommandRouter {
+        <<Protocol Router>>
+        +handleLine(line) vector~string~
+    }
+    class SurplusService {
+        <<Facade>>
+        +postFood(donorId, data) PostResult
+        +requestClaim(postId, receiverId)
+        +resolveClaims(postId) int
+        +cancelClaim(postId)
+        +confirmPickup(postId)
+        +advanceTime(minutes)
+    }
+    class PostFactory {
+        <<Factory Creator>>
+    }
+    class Validator {
+        <<Chain Handler>>
+    }
+    class PostRepository {
+        <<Repository>>
+    }
+    class PostBoard {
+        <<Observer Subject>>
+    }
+    class PickupStrategy {
+        <<Abstract Strategy>>
+    }
+    class FoodPost {
+        <<Product / State Context>>
+    }
+    class PostState {
+        <<Abstract State>>
+    }
+    class Observer {
+        <<Abstract Observer>>
+    }
+    PythonTkinterGUI ..> CommandRouter : text commands
+    CommandRouter --> SurplusService : calls only Facade
+    SurplusService --> PostFactory
+    SurplusService --> Validator
+    SurplusService --> PostRepository
+    SurplusService --> PostBoard
+    SurplusService --> PickupStrategy
+    PostRepository o-- FoodPost
+    PostFactory ..> FoodPost : builds
+    FoodPost o-- PostState : current state
+    PostBoard o-- Observer : notifies

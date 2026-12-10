@@ -1,0 +1,29 @@
+classDiagram
+    class LiveState {
+        <<Context>>
+        +resolveClaims(post, strategy) int
+    }
+    class PickupStrategy {
+        <<Abstract Strategy>>
+        +choose(requests, post)* int
+        +name()* string
+    }
+    class FirstComeFirstServed {
+        <<Concrete Strategy>>
+        +choose(requests, post) int
+        +name() string
+    }
+    class CharityFirst {
+        <<Concrete Strategy>>
+        +choose(requests, post) int
+        +name() string
+    }
+    class ClosestFirst {
+        <<Concrete Strategy>>
+        +choose(requests, post) int
+        +name() string
+    }
+    LiveState ..> PickupStrategy : calls choose()
+    PickupStrategy <|-- FirstComeFirstServed
+    PickupStrategy <|-- CharityFirst
+    PickupStrategy <|-- ClosestFirst

@@ -252,3 +252,14 @@
 - **Open-closed proof:** The GUI can be replaced with any other language or UI toolkit without touching a single line of C++, because the protocol contract stays unchanged.
 - **Test result:** Built with 0 warnings; `ctest` passed 8/8 (`protocol` with 9 checks), and piping commands into `build\server.exe` produced the exact expected `OK`/`ERROR`/`END` responses.
 - **Likely discussion question:** *Why does the server flush `stdout` after every `END`?* When `stdout` is connected to a pipe (not a terminal), C++ block-buffers output; without `std::cout.flush()`, the Python GUI reading `stdout` line-by-line would hang forever waiting for `END`.
+
+### Step 11: Tier 1 checkpoint and initial UML class diagrams
+- **What was built:**
+  - `docs/uml/factory.mmd`, `docs/uml/state.mmd`, `docs/uml/chain.mmd`, `docs/uml/observer.mmd`, `docs/uml/strategy.mmd`, `docs/uml/facade.mmd`, `docs/uml/overall.mmd` — Mermaid class diagrams for every Tier 1 pattern plus the overall system diagram (showing the GUI as a single external box).
+- **Pattern roles:** Consolidates all six Tier 1 patterns (`PostFactory`, `PostState`, `Validator`, `PostBoard`/`Observer`, `PickupStrategy`, `SurplusService`).
+- **Design problem it solves:** Confirms that all six Tier 1 patterns compile cleanly, satisfy every unit and integration test, and obey the include-direction rules before building the GUI.
+- **How it works:** `demo.exe` runs the full end-to-end flow through `SurplusService` while `server.exe` exposes the same Facade over stdin/stdout text lines.
+- **Low coupling / high cohesion:** Verified that neither `core/protocol/` nor `core/apps/` includes any header from `factory/`, `chain/`, `state/`, `observer/`, or `strategy/`.
+- **Open-closed proof:** All six Tier 1 patterns are independently extensible and documented in `docs/uml/`.
+- **Test result:** Built with 0 warnings; `ctest` passed 8/8 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade`, `protocol`), and `build\demo.exe` completed steps 1–8 and 10 cleanly.
+- **Likely discussion question:** *Why do we verify Tier 1 and `demo.exe` before starting the GUI?* Because the graded design patterns live entirely in the C++ core; proving them green first guarantees the architecture works even before any UI code exists.
