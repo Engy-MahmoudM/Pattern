@@ -111,3 +111,35 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** to add a "frozen" type: one new subclass `FrozenFood` (new code) + one `if (data.postType == "frozen")` branch in `createPost`. No other file changes: the validators, the facade and the GUI keep working because they only call virtual methods.
 - **Test result:** `test_factory`: 15 PASS, 0 FAIL. `ctest`: 2/2 passed. 0 warnings.
 - **Likely discussion question:** *Where is the only if/else on type?* In `PostFactory::createPost`. Everything else (shelf life, unit, allergen rule, text) is a virtual method answered by the product subclass.
+
+### Step 5: State
+- **What was built:**
+  - `core/patterns/state/post_state.h`: abstract `PostState` (default: every action is refused).
+  - `core/patterns/state/states.h/.cpp`: `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState`.
+  - `core/models/food_post.h/.cpp`: `FoodPost` now holds `state_` and forwards `publish`, `requestClaim`, `resolveClaims`, `cancelClaim`, `confirmPickup`, `expire`.
+  - `core/patterns/strategy/pickup_strategy.h`: the abstract `PickupStrategy`, needed now because `resolveClaims` takes one (concrete strategies come in step 8).
+  - `tests/test_state.cpp`: 19 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Context | `FoodPost` | `core/models/food_post.h` |
+  | State (abstract) | `PostState` | `core/patterns/state/post_state.h` |
+  | Concrete States | `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState` | `core/patterns/state/states.h/.cpp` |
+- **Design problem it solves:** in the baseline, `status` was a string and `publish`, `claim`, `resolve`, `cancel`, `pickup` each began with if/else on it. Nothing stopped a new method from forgetting a check (e.g. claiming an expired post). Now each state class lists exactly the actions it allows; everything else is refused in one place.
+- **How it works:** the base `PostState` refuses everything (`"Cannot claim: post is Expired"`). A concrete state overrides only its legal actions and moves the post on with `setState`. `FoodPost` copies the pointer before calling, because the state replaces itself mid-call:
+  ```cpp
+  void FoodPost::publish() {
+      std::shared_ptr<PostState> current = state_;   // keeps the old state alive while it runs
+      current->publish(*this);
+  }
+  void DraftState::publish(FoodPost& post) {
+      post.setState(std::make_shared<LiveState>());
+      post.addHistory("Published");                  // uses post only, never this
+  }
+  ```
+- **Low coupling / high cohesion:** `post_state.h` only forward-declares `FoodPost` and `PickupStrategy`; `states.cpp` includes the real headers. States never print and never raise events; that is the Facade's job (step 9). The Facade will ask `isOpen()` / `acceptsClaims()` instead of comparing state names.
+- **Assumptions:** resolving with no requests and a second request by the same receiver both throw `InvalidActionError`.
+- **Open-closed proof:** CR5 "On Hold": add `OnHoldState` (new class) and one override in the state that leads to it (e.g. a `hold()` action in `LiveState`). No if/else elsewhere changes, because other states already refuse unknown actions by default.
+- **Test result:** `test_state`: 19 PASS, 0 FAIL (all 8 table rows + 9 illegal-action/edge checks + history). `ctest`: 3/3 passed. 0 warnings.
+- **Likely discussion question:** *What happens if you cancel an expired post?* `ExpiredState` does not override `cancelClaim`, so the base class throws `InvalidActionError("Cannot cancel claim: post is Expired")`; the protocol turns it into `ERROR|Cannot cancel claim: post is Expired`.

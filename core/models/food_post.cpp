@@ -1,11 +1,54 @@
 #include "models/food_post.h"
 #include "models/users.h"
+#include "patterns/state/states.h"
 
 FoodPost::FoodPost(int id, const std::shared_ptr<Donor>& donor, const PostData& data, int now)
     : id_(id), donor_(donor), title_(data.title), quantity_(data.quantity), unit_(data.unit),
       area_(data.area), x_(data.x), y_(data.y), createdAt_(now),
       expiresAt_(now + data.minutesUntilExpiry), allergens_(data.allergens),
-      requiresFridge_(data.requiresFridge), urgent_(false) {}
+      requiresFridge_(data.requiresFridge), urgent_(false),
+      state_(std::make_shared<DraftState>()) {}
+
+// Each action copies state_ into a local pointer first. The state may replace
+// itself (setState) while its own method is running; the local copy keeps the
+// old state object alive until that method has finished.
+void FoodPost::publish() {
+    std::shared_ptr<PostState> current = state_;
+    current->publish(*this);
+}
+
+void FoodPost::requestClaim(const ClaimRequest& request) {
+    std::shared_ptr<PostState> current = state_;
+    current->requestClaim(*this, request);
+}
+
+void FoodPost::resolveClaims(const PickupStrategy& strategy) {
+    std::shared_ptr<PostState> current = state_;
+    current->resolveClaims(*this, strategy);
+}
+
+void FoodPost::cancelClaim() {
+    std::shared_ptr<PostState> current = state_;
+    current->cancelClaim(*this);
+}
+
+void FoodPost::confirmPickup() {
+    std::shared_ptr<PostState> current = state_;
+    current->confirmPickup(*this);
+}
+
+void FoodPost::expire() {
+    std::shared_ptr<PostState> current = state_;
+    current->expire(*this);
+}
+
+std::string FoodPost::stateName() const { return state_->name(); }
+bool FoodPost::isOpen() const { return state_->isOpen(); }
+bool FoodPost::acceptsClaims() const { return state_->acceptsClaims(); }
+
+void FoodPost::setState(const std::shared_ptr<PostState>& state) {
+    state_ = state;
+}
 
 std::string FoodPost::unit() const {
     // An empty unit falls back to the food type's own default.

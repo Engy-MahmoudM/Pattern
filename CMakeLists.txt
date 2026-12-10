@@ -20,7 +20,7 @@ target_include_directories(secondserving_core PUBLIC core)
 
 enable_testing()
 # A test name is added here only when tests/test_<name>.cpp exists.
-set(TEST_NAMES models factory)
+set(TEST_NAMES models factory state)
 foreach(name ${TEST_NAMES})
   add_executable(test_${name} tests/test_${name}.cpp)
   target_link_libraries(test_${name} secondserving_core)

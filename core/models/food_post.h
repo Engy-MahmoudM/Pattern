@@ -7,10 +7,12 @@
 
 class Donor;
 class Receiver;
+class PostState;
+class PickupStrategy;
 
-// Abstract Product (Factory): one surplus food post. Each food type is a subclass
-// that answers its own questions (shelf life, default unit, ...), so no other
-// class needs an if/else on the post type.
+// Abstract Product (Factory) and Context (State): one surplus food post.
+// Each food type is a subclass that answers its own questions (shelf life, unit, ...).
+// Each lifecycle action is forwarded to the current state object.
 class FoodPost {
 public:
     FoodPost(int id, const std::shared_ptr<Donor>& donor, const PostData& data, int now);
@@ -22,6 +24,19 @@ public:
     virtual bool needsAllergenList() const = 0;
     virtual std::string defaultUnit() const = 0;
     virtual std::string describe() const = 0;
+
+    // Lifecycle actions (State pattern): forwarded to state_.
+    void publish();
+    void requestClaim(const ClaimRequest& request);
+    void resolveClaims(const PickupStrategy& strategy);
+    void cancelClaim();
+    void confirmPickup();
+    void expire();
+    std::string stateName() const;
+    bool isOpen() const;
+    bool acceptsClaims() const;
+    // Called by the state objects to move to the next state.
+    void setState(const std::shared_ptr<PostState>& state);
 
     int id() const { return id_; }
     std::shared_ptr<Donor> donor() const { return donor_; }
@@ -66,6 +81,7 @@ private:
     std::vector<std::string> allergens_;
     bool requiresFridge_;
     bool urgent_;
+    std::shared_ptr<PostState> state_;
     std::vector<ClaimRequest> requests_;
     std::shared_ptr<Receiver> claimedBy_;
     std::vector<std::string> history_;
