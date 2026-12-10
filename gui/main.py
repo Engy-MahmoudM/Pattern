@@ -10,6 +10,8 @@ from tkinter import messagebox, ttk
 
 from backend_client import BackendClient
 from tabs.board_tab import BoardTab
+from tabs.donor_tab import DonorTab
+from tabs.receiver_tab import ReceiverTab
 from tabs.users_tab import UsersTab
 
 # The one place where the default server path is written.
@@ -31,6 +33,8 @@ class App:
         notebook.pack(fill="both", expand=True)
         self.tabs = []
         self.add_tab(notebook, UsersTab(notebook, self), "Users")
+        self.add_tab(notebook, DonorTab(notebook, self), "Donor")
+        self.add_tab(notebook, ReceiverTab(notebook, self), "Receiver")
         self.add_tab(notebook, BoardTab(notebook, self), "Board")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh_all()

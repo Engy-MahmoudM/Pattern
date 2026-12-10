@@ -357,3 +357,22 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** a new screen is one new tab file plus one `add_tab(...)` line in `main.py`.
 - **Test result:** the window opened, the server started, Load demo data filled the Users table with 6 rows, and posts appeared on the Board. This was checked by a script that drives the real Tk window and the real server (results under step 14).
 - **Likely discussion question:** *Why does the GUI not call the C++ classes directly?* Because it only speaks the text protocol, it could be swapped for another language without changing the core. That is low coupling across the whole system.
+
+### Step 13: GUI part 2 (Donor and Receiver tabs)
+- **What was built:**
+  - `gui/tabs/donor_tab.py`: donor dropdown and the post form (type, title, quantity, unit, minutes until expiry, allergens, needs fridge), plus **Post food**.
+  - `gui/tabs/receiver_tab.py`: receiver dropdown, Live posts table, **Request claim**, and the inbox.
+  - `gui/main.py`: the two tabs added with two `add_tab` lines.
+- **Pattern roles:** none in the GUI. The rejection message shown here comes from the Chain of Responsibility, and the inbox lines come from the Observer, both in C++.
+- **Design problem it solves:** donors and receivers can now use the system without typing protocol lines.
+- **How it works:** **Post food** checks only "is empty" and "must be a number", builds `POST_FOOD|donorId|type|title|...`, and sends it. If the chain rejects the post, the reason (for example "Expiry time is already past") is shown in a message box, word for word from C++:
+  ```python
+  command_line = "|".join(["POST_FOOD", donor_id, self.food_type.get(), title, quantity,
+                           self.unit.get().strip(), minutes, allergens, fridge])
+  ok, post_id = self.app.run_action(command_line)
+  ```
+- **Low coupling / high cohesion:** the Donor tab does not know the shelf-life or allergen rules. Changing a rule in C++ changes the message the GUI shows, with no Python change.
+- **Assumptions:** dropdown entries look like `3: Sara (INDIVIDUAL)`, and the id is the part before the colon. An empty unit lets the food type choose its default unit.
+- **Open-closed proof:** a new food type needs one new word in the `FOOD_TYPES` list of this tab, besides the C++ Factory change.
+- **Test result:** manual checks 3, 4 and 5 were driven by the GUI script (see step 14): the rejection reason was shown, the valid post appeared as Live, two receivers requested a claim, and Resolve picked the rule's winner.
+- **Likely discussion question:** *Where are the safety rules: in the GUI or in C++?* Only in C++ (the validator chain). The GUI's only checks are "field is empty" and "must be a number", as the spec requires.
