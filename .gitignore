@@ -1,0 +1,11 @@
+build/
+cmake-build-*/
+__pycache__/
+*.pyc
+.vs/
+out/
+*.exe
+*.obj
+*.pdb
+*.ilk
+
