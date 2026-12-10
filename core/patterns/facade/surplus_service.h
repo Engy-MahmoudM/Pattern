@@ -77,6 +77,8 @@ public:
     void confirmPickup(int postId);
     void advanceTime(int minutes);
     void setStrategy(const std::string& name);
+    // Tier 2 (Decorator): wraps the post's pickup service in DELIVERY or REFRIGERATED.
+    void addOption(int postId, const std::string& optionName);
 
     // Read-only getters (defined in surplus_service_queries.cpp).
     std::vector<PostSummary> listPosts(const PostFilter& filter) const;

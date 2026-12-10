@@ -9,6 +9,7 @@ class Donor;
 class Receiver;
 class PostState;
 class PickupStrategy;
+class PickupService;
 
 // Abstract Product (Factory) and Context (State): one surplus food post.
 // Each food type is a subclass that answers its own questions (shelf life, unit, ...).
@@ -60,6 +61,11 @@ public:
     std::shared_ptr<Receiver> claimedBy() const { return claimedBy_; }
     void setClaimedBy(const std::shared_ptr<Receiver>& receiver);
 
+    // Decorator (Tier 2): how the food is handed over. Set and wrapped by the Facade;
+    // FoodPost only holds it, so new options never change this class.
+    std::shared_ptr<PickupService> pickupService() const { return pickupService_; }
+    void setPickupService(const std::shared_ptr<PickupService>& service) { pickupService_ = service; }
+
     const std::vector<std::string>& history() const { return history_; }
     void addHistory(const std::string& line);
 
@@ -85,6 +91,7 @@ private:
     std::vector<ClaimRequest> requests_;
     std::shared_ptr<Receiver> claimedBy_;
     std::vector<std::string> history_;
+    std::shared_ptr<PickupService> pickupService_;
 };
 
 // Concrete Product: hot food, shortest shelf life (6 hours).

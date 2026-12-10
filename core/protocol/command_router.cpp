@@ -24,7 +24,8 @@ std::vector<std::string> CommandRouter::handleLine(const std::string& line) {
     std::vector<std::string> fields = splitFields(clean, '|');
     std::vector<std::string> out;
     try {
-        bool known = runSetupCommand(fields, out) || runClaimCommand(fields, out) || runQueryCommand(fields, out);
+        bool known = runSetupCommand(fields, out) || runClaimCommand(fields, out) ||
+                     runQueryCommand(fields, out) || runTier2Command(fields, out);
         if (!known) {
             out.push_back("ERROR|Unknown command: " + fields[0]);
         }
@@ -107,6 +108,19 @@ bool CommandRouter::runQueryCommand(const std::vector<std::string>& fields, std:
         for (const SummaryStat& stat : service_.getSummary()) {
             out.push_back("STAT|" + stat.name + "|" + std::to_string(stat.value));
         }
+    } else {
+        return false;
+    }
+    return true;
+}
+
+// Tier 2 commands (Decorator, Command, Adapter).
+bool CommandRouter::runTier2Command(const std::vector<std::string>& fields, std::vector<std::string>& out) {
+    const std::string& name = fields[0];
+    if (name == "ADD_OPTION") {
+        expectArgs(fields, 2);
+        service_.addOption(parseNumber(fields[1]), fields[2]);
+        out.push_back("OK");
     } else {
         return false;
     }

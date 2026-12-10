@@ -449,3 +449,46 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   `ctest`: 9/9 passed, 0 warnings. The demo's summary now ends with the per-donor lines.
 - **Likely discussion question:** *How would you add a new listener?* Urgency shows it: `PostUrgent` reaches receivers through the same board, and `PostBoard` did not change. A new kind of listener is one class with `wants` and `update`, plus one `subscribe` call.
+
+### Step 16a: Decorator (Tier 2)
+- **What was built:**
+  - `core/patterns/decorator/pickup_service.h`: `PickupService` (abstract), `BasicPickup`, `PickupOption` (abstract decorator holding `inner_`).
+  - `core/patterns/decorator/pickup_options.h/.cpp`: `DeliveryOption` (+3), `RefrigeratedOption` (+2), and the bodies of `BasicPickup`/`PickupOption`.
+  - `core/models/food_post.h`: holds `pickupService_` with a getter and a setter, forward-declared only.
+  - `core/patterns/facade/surplus_service.h/.cpp`: every new post gets a `BasicPickup`. `addOption(postId, name)` wraps it and writes the result in the history.
+  - `core/protocol/command_router.h/.cpp`: new `runTier2Command` group with `ADD_OPTION|postId|DELIVERY or REFRIGERATED`.
+  - `gui/tabs/board_tab.py`: **Delivery** and **Refrigerated** checkboxes and an **Add options** button.
+  - `tests/test_decorator.cpp`: 9 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Component (abstract) | `PickupService` | `core/patterns/decorator/pickup_service.h` |
+  | Concrete Component | `BasicPickup` | `core/patterns/decorator/pickup_service.h` |
+  | Decorator (abstract) | `PickupOption` (holds `inner_`) | `core/patterns/decorator/pickup_service.h` |
+  | Concrete Decorators | `DeliveryOption`, `RefrigeratedOption` | `core/patterns/decorator/pickup_options.h` |
+  | Client | `SurplusService::addOption` | `core/patterns/facade/surplus_service.cpp` |
+- **Design problem it solves:** delivery and cold handling can be combined in any way. With subclasses you would need `DeliveryPickup`, `ColdPickup`, `DeliveryColdPickup`, and so on, doubling with every new option. With decorators, each option is one class and they stack.
+- **How it works:** a decorator *is* a `PickupService` and *has* a `PickupService`. It asks the wrapped one first, then adds its own part:
+  ```cpp
+  std::string DeliveryOption::describe() const {
+      return inner_->describe() + " + Driver delivers";
+  }
+  int DeliveryOption::effortPoints() const {
+      return inner_->effortPoints() + 3;
+  }
+  ```
+- **Low coupling / high cohesion:** `food_post.h` only forward-declares `PickupService`, so the models do not include the decorator folder. Only the Facade knows the concrete options.
+- **Assumptions:**
+  - Options can be added only while the post is open (Live or Reserved); otherwise `Cannot add option: post is <state>`.
+  - The protocol's `POST` line has a fixed format, so the decorated description is shown in the post's history (Board tab) instead of a new column.
+  - The same option may be added twice; the spec does not forbid stacking.
+- **Open-closed proof:** an "Urgent tag" option needs one new `PickupOption` subclass plus one `else if` in `SurplusService::addOption`. `FoodPost`, `BasicPickup` and the other options do not change.
+- **Test result:** `test_decorator` passed 9 checks with 0 failures:
+  - The basic pickup gives 1 point.
+  - Delivery and Refrigerated together give "Receiver collects from donor + Driver delivers + Keep cold" and 6 points.
+  - The other wrapping order also gives 6 points.
+  - Through the protocol: `ADD_OPTION` writes "(4 effort points)" in the history, then "(6 effort points)"; an unknown option and an Expired post are refused.
+
+  `ctest`: 10/10 passed, 0 warnings. A GUI smoke run that ticked both boxes and pressed Add options showed the 6-point line in the history box.
+- **Likely discussion question:** *Why not just subclasses for each combination?* Two options already need four classes, and three options need eight. With decorators, each option is one class and any combination is built at run time by wrapping.

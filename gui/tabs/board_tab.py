@@ -44,6 +44,12 @@ class BoardTab:
         ttk.Button(row, text="Resolve claims", command=self.resolve_claims).pack(side="left", padx=2)
         ttk.Button(row, text="Cancel claim", command=self.cancel_claim).pack(side="left", padx=2)
         ttk.Button(row, text="Confirm pickup", command=self.confirm_pickup).pack(side="left", padx=2)
+        # Tier 2 (Decorator): tick options, then wrap the selected post's pickup with them.
+        self.delivery = tk.BooleanVar(value=False)
+        self.refrigerated = tk.BooleanVar(value=False)
+        ttk.Checkbutton(row, text="Delivery", variable=self.delivery).pack(side="left", padx=(16, 2))
+        ttk.Checkbutton(row, text="Refrigerated", variable=self.refrigerated).pack(side="left", padx=2)
+        ttk.Button(row, text="Add options", command=self.add_options).pack(side="left", padx=2)
 
     def selected_id(self):
         """The id of the selected post, or "" (after a message) when nothing is selected."""
@@ -68,6 +74,22 @@ class BoardTab:
         post_id = self.selected_id()
         if post_id != "":
             self.app.run_action("CONFIRM_PICKUP|" + post_id)
+
+    def add_options(self):
+        post_id = self.selected_id()
+        if post_id == "":
+            return
+        if not self.delivery.get() and not self.refrigerated.get():
+            messagebox.showerror("SecondServing", "Tick Delivery and/or Refrigerated first")
+            return
+        if self.delivery.get():
+            ok, message = self.app.run_action("ADD_OPTION|" + post_id + "|DELIVERY")
+            if not ok:
+                return
+        if self.refrigerated.get():
+            self.app.run_action("ADD_OPTION|" + post_id + "|REFRIGERATED")
+        self.delivery.set(False)
+        self.refrigerated.set(False)
 
     def on_select(self, event):
         selection = self.table.selection()

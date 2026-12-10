@@ -2,6 +2,7 @@
 #include "common/errors.h"
 #include "models/food_post.h"
 #include "patterns/chain/validators.h"
+#include "patterns/decorator/pickup_options.h"
 #include "patterns/factory/post_factory.h"
 #include "patterns/observer/post_board.h"
 #include "patterns/strategy/strategies.h"
@@ -55,6 +56,7 @@ PostResult SurplusService::postFood(int donorId, const PostData& data) {
         return PostResult{false, 0, safety.reason};   // rejected posts are not stored and use no id
     }
     nextPostId_ = nextPostId_ + 1;
+    post->setPickupService(std::make_shared<BasicPickup>());   // options can be wrapped around it later
     post->publish();                                   // 3. publish
     repository_->add(post);                            // 4. store
     board_->publishEvent(EventType::PostLive, *post);  // 5. alert
@@ -125,4 +127,22 @@ void SurplusService::setStrategy(const std::string& name) {
     } else {
         throw ValidationError("Unknown strategy: " + name);
     }
+}
+
+// Decorator: each option wraps the current pickup service, so options stack in any order.
+void SurplusService::addOption(int postId, const std::string& optionName) {
+    std::shared_ptr<FoodPost> post = findPost(postId);
+    if (!post->isOpen()) {
+        throw InvalidActionError("Cannot add option: post is " + post->stateName());
+    }
+    std::shared_ptr<PickupService> current = post->pickupService();
+    if (optionName == "DELIVERY") {
+        post->setPickupService(std::make_shared<DeliveryOption>(current));
+    } else if (optionName == "REFRIGERATED") {
+        post->setPickupService(std::make_shared<RefrigeratedOption>(current));
+    } else {
+        throw ValidationError("Unknown option: " + optionName);
+    }
+    post->addHistory("Pickup: " + post->pickupService()->describe() + " (" +
+                     std::to_string(post->pickupService()->effortPoints()) + " effort points)");
 }

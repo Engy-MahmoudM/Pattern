@@ -20,6 +20,7 @@ private:
     bool runSetupCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
     bool runClaimCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
     bool runQueryCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
+    bool runTier2Command(const std::vector<std::string>& fields, std::vector<std::string>& out);
 
     int registerDonor(const std::vector<std::string>& fields);
     int registerReceiver(const std::vector<std::string>& fields);
