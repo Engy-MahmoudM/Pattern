@@ -88,11 +88,15 @@ public:
     std::string getStrategyName() const;
 
 private:
+    // F13: a Live post with this many minutes (or fewer) left becomes urgent.
+    static const int URGENT_MINUTES = 30;
+
     std::shared_ptr<Donor> findDonor(int id) const;
     std::shared_ptr<Receiver> findReceiver(int id) const;
     std::shared_ptr<User> findUser(int id) const;
     std::shared_ptr<FoodPost> findPost(int id) const;
     PostSummary summarize(const FoodPost& post) const;
+    void addDonorStats(std::vector<SummaryStat>& stats) const;
 
     Clock clock_;
     std::shared_ptr<PostFactory> factory_;
@@ -100,6 +104,7 @@ private:
     std::shared_ptr<PostRepository> repository_;
     std::shared_ptr<PostBoard> board_;
     std::shared_ptr<PickupStrategy> strategy_;
+    std::shared_ptr<PickupStrategy> urgentStrategy_;   // F13: always ClosestFirst
     std::vector<std::shared_ptr<Donor>> donors_;
     std::vector<std::shared_ptr<Receiver>> receivers_;
     int nextUserId_;

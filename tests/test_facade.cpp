@@ -110,7 +110,7 @@ int main() {
     std::vector<std::string> history = service.getHistory(first.postId);
     check(history.back() == "Picked up by Omar", "pickup is confirmed and written in the history");
     std::vector<SummaryStat> stats = service.getSummary();
-    check(stats.back().name == "mealsSaved" && stats.back().value == 10, "summary counts the food picked up");
+    check(stats[5].name == "mealsSaved" && stats[5].value == 10, "summary counts the food picked up");
     check(service.getClock() == 202, "clock shows the simulated time");
     return testResult();
 }

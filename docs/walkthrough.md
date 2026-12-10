@@ -406,3 +406,46 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   A person should still click through the list once, because the script cannot judge colours and layout by eye.
 - **Likely discussion question:** *How is Strategy different from State?* The rule dropdown on this tab is the Strategy: chosen from outside, it swaps the algorithm. The clock buttons trigger State changes: the post moves to Expired by itself when its time runs out.
+
+### Step 15: Urgency (F13) and impact summary (F17)
+- **What was built:**
+  - `core/patterns/facade/surplus_service.h/.cpp`:
+    - `advanceTime` now also marks Live posts with 30 minutes or fewer left as urgent, writes a history line and raises `PostUrgent` once.
+    - `resolveClaims` uses a fixed `ClosestFirst` (`urgentStrategy_`) for urgent posts.
+  - `core/patterns/facade/surplus_service_queries.cpp`: `getSummary` adds two lines per donor (`mealsSaved: <donor>`, `postsExpired: <donor>`).
+  - `tests/test_urgency.cpp`: 14 checks. `tests/test_facade.cpp`: the summary check now looks up `mealsSaved` by position instead of as the last line.
+  - `CMakeLists.txt`: `urgency` added to `TEST_NAMES`.
+- **Pattern roles:** F13 uses three existing patterns together, and no new classes:
+
+  | Pattern | Role in urgency mode | Where |
+  |---|---|---|
+  | State | only a post that `acceptsClaims()` (Live) can become urgent | `SurplusService::advanceTime` |
+  | Observer | `PostUrgent` goes to every receiver who wants the food type, whatever the area (filter already in `Receiver::wants` since step 7) | `core/models/users.cpp` |
+  | Strategy | the urgent post is resolved with `ClosestFirst`, whatever rule is chosen | `SurplusService::resolveClaims` |
+- **Design problem it solves:** food that is about to spoil should go to someone who can collect it fast. In the baseline this would mean another `if` inside `resolve` and another hard-coded print.
+- **How it works:** swapping the strategy is just choosing a different object; `FoodPost` and the states do not change:
+  ```cpp
+  std::shared_ptr<PickupStrategy> rule = strategy_;
+  if (post->isUrgent()) {
+      rule = urgentStrategy_;   // always ClosestFirst
+  }
+  post->resolveClaims(*rule);
+  ```
+- **Low coupling / high cohesion:** urgency needed no change in `PostBoard`, `Receiver`, the states or the strategies. Only the Facade, which already coordinates them, changed.
+- **Assumptions:**
+  - "Last 30 minutes" means 30 or fewer minutes left.
+  - Urgency is checked when the clock moves.
+  - Reserved posts are not marked urgent, because nobody else can claim them.
+  - A post keeps its urgent flag if a claim is cancelled.
+  - The summary's "meals saved" is the quantity of picked-up posts.
+  - **F18 (save and load) was skipped:** it is optional ("only if time allows"), and Tier 2 and the report material came first.
+- **Open-closed proof:** using a different rule for urgent posts means changing one line (the `urgentStrategy_` initialiser). No strategy class changes.
+- **Test result:** `test_urgency` passed 14 checks with 0 failures:
+  - A post with 31 minutes left is not urgent; one with 30 minutes left is.
+  - The urgent alert reaches a receiver in another area, but not the donor. It is sent only once and written in the history.
+  - Under FIRST_COME, the urgent post went to Sara (closest), while a normal post went to Omar (first). The history names CLOSEST_FIRST.
+  - A Reserved post is not marked urgent.
+  - The per-donor numbers are correct, and the overall numbers still add up.
+
+  `ctest`: 9/9 passed, 0 warnings. The demo's summary now ends with the per-donor lines.
+- **Likely discussion question:** *How would you add a new listener?* Urgency shows it: `PostUrgent` reaches receivers through the same board, and `PostBoard` did not change. A new kind of listener is one class with `wants` and `update`, plus one `subscribe` call.

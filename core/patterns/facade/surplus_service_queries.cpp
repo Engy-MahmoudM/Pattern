@@ -96,7 +96,7 @@ std::vector<std::string> SurplusService::getHistory(int postId) const {
     return findPost(postId)->history();
 }
 
-// Counts posts per state and adds up the food that was actually picked up.
+// F17 impact summary: posts per state, food saved overall, then the same per donor.
 std::vector<SummaryStat> SurplusService::getSummary() const {
     int live = 0;
     int reserved = 0;
@@ -120,7 +120,28 @@ std::vector<SummaryStat> SurplusService::getSummary() const {
     stats.push_back(SummaryStat{"pickedUp", pickedUp});
     stats.push_back(SummaryStat{"expired", expired});
     stats.push_back(SummaryStat{"mealsSaved", mealsSaved});
+    addDonorStats(stats);
     return stats;
+}
+
+// Two lines per donor: how much of their food was saved and how many posts expired.
+void SurplusService::addDonorStats(std::vector<SummaryStat>& stats) const {
+    for (const std::shared_ptr<Donor>& donor : donors_) {
+        int saved = 0;
+        int expired = 0;
+        for (const std::shared_ptr<FoodPost>& post : repository_->all()) {
+            if (post->donor() != donor) {
+                continue;
+            }
+            if (post->stateName() == "PickedUp") {
+                saved = saved + post->quantity();
+            } else if (post->stateName() == "Expired") {
+                expired = expired + 1;
+            }
+        }
+        stats.push_back(SummaryStat{"mealsSaved: " + donor->name(), saved});
+        stats.push_back(SummaryStat{"postsExpired: " + donor->name(), expired});
+    }
 }
 
 int SurplusService::getClock() const {

@@ -14,6 +14,7 @@ SurplusService::SurplusService()
       repository_(std::make_shared<PostRepository>()),
       board_(std::make_shared<PostBoard>()),
       strategy_(std::make_shared<FirstComeFirstServed>()),
+      urgentStrategy_(std::make_shared<ClosestFirst>()),
       nextUserId_(1),
       nextPostId_(1) {}
 
@@ -72,7 +73,13 @@ void SurplusService::requestClaim(int postId, int receiverId) {
 
 int SurplusService::resolveClaims(int postId) {
     std::shared_ptr<FoodPost> post = findPost(postId);
-    post->resolveClaims(*strategy_);
+    // F13: when time is almost up, the nearest receiver wins whatever rule is chosen,
+    // because they can collect the food fastest.
+    std::shared_ptr<PickupStrategy> rule = strategy_;
+    if (post->isUrgent()) {
+        rule = urgentStrategy_;
+    }
+    post->resolveClaims(*rule);
     board_->publishEvent(EventType::PostReserved, *post);
     return post->claimedBy()->id();
 }
@@ -89,14 +96,20 @@ void SurplusService::confirmPickup(int postId) {
     board_->publishEvent(EventType::PostPickedUp, *post);
 }
 
-// ---- Time: moving the clock expires every open post whose time is up ----
+// ---- Time: moving the clock expires old posts and marks almost-expired ones urgent ----
 
 void SurplusService::advanceTime(int minutes) {
     clock_.advance(minutes);
     for (const std::shared_ptr<FoodPost>& post : repository_->all()) {
-        if (post->isOpen() && clock_.now() >= post->expiresAt()) {
+        int minutesLeft = post->expiresAt() - clock_.now();
+        if (post->isOpen() && minutesLeft <= 0) {
             post->expire();
             board_->publishEvent(EventType::PostExpired, *post);
+        } else if (post->acceptsClaims() && !post->isUrgent() && minutesLeft <= URGENT_MINUTES) {
+            // F13: only once per post, and only while it can still be claimed.
+            post->markUrgent();
+            post->addHistory("Marked urgent: " + std::to_string(minutesLeft) + " minutes left");
+            board_->publishEvent(EventType::PostUrgent, *post);
         }
     }
 }
