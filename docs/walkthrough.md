@@ -277,3 +277,16 @@
 - **Open-closed proof:** The GUI can be replaced or extended tab-by-tab without editing `core/` because it depends only on the text protocol.
 - **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; Python Tkinter launch check opened `SecondServingApp`, started `build/server.exe`, ran **Load demo data** (`Users rows: 6`), and exited cleanly (`GUI part 1 OK`).
 - **Likely discussion question:** *Why does the GUI contain no business rules or threads?* Putting business rules only in C++ keeps the GUI decoupled and testable, and avoiding threads works because every C++ command responds in milliseconds over a synchronous pipe.
+
+### Step 13: GUI Part 2 (`DonorTab` and `ReceiverTab`)
+- **What was built:**
+  - `gui/tabs/donor_tab.py` — `DonorTab` with donor selector, food type dropdown, post inputs, **Post food** button, and safety-chain rejection popup.
+  - `gui/tabs/receiver_tab.py` — `ReceiverTab` with receiver selector, alert inbox list, Live posts table, and **Request claim** button.
+  - `gui/main.py` — registered `DonorTab` and `ReceiverTab` in the notebook and `refresh_all()`.
+- **Pattern roles:** GUI tabs remain pure presentation views over the C++ Facade protocol (`POST_FOOD`, `LIST_USERS`, `LIST_POSTS`, `GET_INBOX`, `REQUEST_CLAIM`).
+- **Design problem it solves:** Allows donors to submit surplus posts (seeing validation reasons from `Validator`) and receivers to see filtered alerts from `PostBoard` and submit `ClaimRequest`s.
+- **How it works:** After `DonorTab._submit_post()` or `ReceiverTab._request_claim()` succeeds, `refresh_all()` reloads every tab (`Users`, `Donor`, `Receiver`, `Board`) from the backend.
+- **Low coupling / high cohesion:** Each tab handles only its own widgets and delegates all rules to `BackendClient.send(...)`.
+- **Open-closed proof:** Adding these two tabs required zero changes to the C++ backend or existing tabs beyond registering them in `gui/main.py`.
+- **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; GUI simulation passed manual checks 3, 4, and 5 (`Check3 rejected: True`, `Check4 board rows: 1`, `Check5 state: Reserved`).
+- **Likely discussion question:** *Where do the safety rejection messages shown in the Donor tab come from?* They come directly from the C++ Chain of Responsibility (`Validator::check`) via `ERROR|<reason>` returned by `CommandRouter`; the GUI never validates shelf life or allergens.

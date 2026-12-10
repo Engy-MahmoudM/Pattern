@@ -5,6 +5,8 @@ from tkinter import messagebox, ttk
 
 from backend_client import BackendClient
 from tabs.board_tab import BoardTab
+from tabs.donor_tab import DonorTab
+from tabs.receiver_tab import ReceiverTab
 from tabs.users_tab import UsersTab
 
 
@@ -35,8 +37,12 @@ class SecondServingApp:
         self.notebook.pack(fill="both", expand=True, padx=8, pady=8)
 
         self.users_tab = UsersTab(self.notebook, self.client, self.refresh_all)
+        self.donor_tab = DonorTab(self.notebook, self.client, self.refresh_all)
+        self.receiver_tab = ReceiverTab(self.notebook, self.client, self.refresh_all)
         self.board_tab = BoardTab(self.notebook, self.client, self.refresh_all)
         self.notebook.add(self.users_tab, text="Users")
+        self.notebook.add(self.donor_tab, text="Donor")
+        self.notebook.add(self.receiver_tab, text="Receiver")
         self.notebook.add(self.board_tab, text="Board")
 
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -44,6 +50,8 @@ class SecondServingApp:
 
     def refresh_all(self):
         self.users_tab.refresh()
+        self.donor_tab.refresh()
+        self.receiver_tab.refresh()
         self.board_tab.refresh()
 
     def on_close(self):
