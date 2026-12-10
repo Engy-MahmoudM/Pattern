@@ -179,3 +179,26 @@
 - **Open-closed proof:** Adding a new listener (e.g., an analytics logger or `CountingObserver`) requires only a new `Observer` subclass and one `board.subscribe(...)` call with zero edits to `PostBoard`.
 - **Test result:** Built with 0 warnings; `ctest` passed 5/5 (`models`, `factory`, `state`, `chain`, `observer` with 5 checks).
 - **Likely discussion question:** *Who is the Subject and who are the Observers?* `PostBoard` is the Subject (`subscribe`, `unsubscribe`, `publishEvent`), and `Receiver` and `Donor` (via `User : public Observer`) are the Concrete Observers.
+
+### Step 8: Strategy pattern (`PickupStrategy`)
+- **What was built:**
+  - `core/patterns/strategy/pickup_strategy.h` — abstract `PickupStrategy` (`choose`, `name`).
+  - `core/patterns/strategy/strategies.h`, `core/patterns/strategy/strategies.cpp` — `FirstComeFirstServed`, `CharityFirst`, and `ClosestFirst`.
+  - `tests/test_strategy.cpp`, `CMakeLists.txt` — tests one fixed request set where all 3 strategies pick different winners, plus empty-list and no-charity fallback checks (`strategy` test).
+- **Pattern roles:**
+  | Role | Class | File |
+  | --- | --- | --- |
+  | Strategy (abstract) | `PickupStrategy` | `core/patterns/strategy/pickup_strategy.h` |
+  | Concrete Strategies | `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst` | `core/patterns/strategy/strategies.h`, `core/patterns/strategy/strategies.cpp` |
+  | Context | `LiveState` / `SurplusService` | `core/patterns/state/states.cpp` |
+- **Design problem it solves:** In `messy_version.cpp`, `claim()` hard-coded `claimQueue[0]` (first-come-first-served). Supporting `CharityFirst` or `ClosestFirst` required editing the claim method itself.
+- **How it works:** `LiveState::resolveClaims` calls `strategy.choose(post.requests, post)` on the abstract `PickupStrategy` interface without knowing which concrete algorithm is active. `ClosestFirst` compares squared Euclidean distance `dx*dx + dy*dy` to avoid floating-point `sqrt`:
+  ```cpp
+  int dx = receiver.x - post.x;
+  int dy = receiver.y - post.y;
+  return dx * dx + dy * dy;
+  ```
+- **Low coupling / high cohesion:** Each strategy implements one pickup rule, and `states.cpp` includes only the abstract `pickup_strategy.h` header, never `strategies.h`.
+- **Open-closed proof:** Adding a new rule (e.g., `"MOST_URGENT"` or `"LARGEST_CHARITY"`, CR4) needs only a new `PickupStrategy` subclass and one registration line in the Facade's strategy map.
+- **Test result:** Built with 0 warnings; `ctest` passed 6/6 (`models`, `factory`, `state`, `chain`, `observer`, `strategy` with 5 checks).
+- **Likely discussion question:** *How is Strategy different from State here?* Strategy is chosen from outside (by the user or urgency rule) to swap how a claim winner is picked, whereas State changes internally as the post moves through its lifecycle (`Draft -> Live -> Reserved -> PickedUp/Expired`).
