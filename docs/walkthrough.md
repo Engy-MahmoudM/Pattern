@@ -169,3 +169,29 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** CR3 "new safety rule": the test defines `PhotoCheck` and calls `extended->addToEnd(std::make_shared<PhotoCheck>())`; no existing validator changed. In production code the same is one new class + one `addToEnd` line in `buildDefaultChain()`.
 - **Test result:** `test_chain`: 12 PASS, 0 FAIL (valid post, one failure per handler incl. both quantity limits and both expiry cases, produce without allergens, first-failure-wins, PhotoCheck). `ctest`: 4/4 passed. 0 warnings.
 - **Likely discussion question:** *What if two handlers could reject the same post?* The first one in the chain wins, because `check()` returns as soon as a rule fails (tested: unverified donor + quantity 0 gives "Donor is not verified").
+
+### Step 7: Observer
+- **What was built:**
+  - `core/patterns/observer/observer.h`: abstract `Observer` with `wants(event, post)` and `update(event, post)`.
+  - `core/patterns/observer/post_board.h/.cpp`: `PostBoard` with `subscribe`, `unsubscribe`, `publishEvent`.
+  - `core/models/users.h/.cpp`: `User` now inherits `Observer`; `Donor` and `Receiver` implement `wants`/`update` (messages go to the inbox).
+  - `tests/test_observer.cpp`: 12 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Subject | `PostBoard` | `core/patterns/observer/post_board.h` |
+  | Observer (abstract) | `Observer` | `core/patterns/observer/observer.h` |
+  | Concrete Observers | `Receiver`, `Donor` (via abstract `User`) | `core/models/users.h/.cpp` |
+- **Design problem it solves:** the baseline printed `"SMS sent to ..."` inside `claim`, `resolve` and `cancel`. Every new listener (a donor alert, a log, WhatsApp) meant editing those methods. Now the actions just raise an event; whoever is interested decides for itself.
+- **How it works:** the board loops over its observers and asks each one whether it wants the event; the filter lives in the observer:
+  ```cpp
+  for (const std::shared_ptr<Observer>& observer : observers_) {
+      if (observer->wants(event, post)) { observer->update(event, post); }
+  }
+  ```
+  Receiver filters: `PostLive`/`ClaimCancelled` need matching area AND type; `PostUrgent` needs only the type; `PostReserved` only for the winner. Donor filter: only its own posts, and only Reserved / PickedUp / Expired.
+- **Low coupling / high cohesion:** `PostBoard` includes only `observer.h`; it has never heard of `Receiver` or `Donor`. `observer.h` forward-declares `FoodPost`, so models -> observer is an abstract-only dependency (allowed by section 8).
+- **Open-closed proof:** the test's `CountingObserver` subscribes and receives events with zero changes to `PostBoard`. A real new listener (e.g. an audit log) is one new class + one `subscribe(...)` line where the Facade wires things up.
+- **Test result:** `test_observer`: 12 PASS, 0 FAIL. `ctest`: 5/5 passed. 0 warnings.
+- **Likely discussion question:** *Who is the Subject and who are the Observers? How would you add a listener?* `PostBoard` is the Subject; `Receiver` and `Donor` are Observers. To add a listener, write a class that implements `wants` and `update` and subscribe it; the board does not change.
