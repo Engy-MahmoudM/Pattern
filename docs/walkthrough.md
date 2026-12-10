@@ -333,3 +333,27 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** see steps 4-10; each pattern has its own proof.
 - **Test result:** `ctest`: 8/8 passed (models, factory, state, chain, observer, strategy, facade, protocol). 0 warnings. `build/Debug/demo.exe` exits with 0 and prints the full flow. The diagrams were written by hand and have not been rendered by a tool yet. Preview them once before putting them in the report.
 - **Likely discussion question:** *Show low coupling and high cohesion in your code.* Coupling: `CommandRouter` includes only `surplus_service.h`, and `PostBoard` includes only the abstract `observer.h`. Cohesion: `PostRepository` only stores posts, and each validator checks exactly one rule.
+
+### Step 12: GUI part 1 (backend client, main window, Users tab, Board tab)
+- **What was built:**
+  - `gui/backend_client.py`: `BackendClient` starts the server, `send()` writes one line and reads until `END`, and `close()` sends `QUIT`.
+  - `gui/main.py`: `App` with one `ttk.Notebook`, `run_action()` (shows the backend's error, or calls `refresh_all()`), and the default server path written once.
+  - `gui/tabs/form_helpers.py`: labelled inputs, the "is empty" and "must be a number" checks, and table helpers.
+  - `gui/tabs/users_tab.py`: donor and receiver forms, the user list, and **Load demo data** (the same six users as `demo_main.cpp`).
+  - `gui/tabs/board_tab.py`: the post table with filters and state colours, **Resolve claims**, **Cancel claim**, **Confirm pickup**, and a history box.
+- **Pattern roles:** none. The GUI is outside the core and appears as one box in `docs/uml/overall.mmd`.
+- **Design problem it solves:** users need screens, but the graded rules must stay in C++. The GUI therefore only draws and sends commands.
+- **How it works:** every button builds one protocol line and calls `app.run_action(...)`. On `ERROR` the backend's own message is shown with `messagebox.showerror`; on `OK` every tab reloads:
+  ```python
+  ok, message, data_lines = self.client.send(command_line)
+  if not ok:
+      messagebox.showerror("SecondServing", message)
+      return False, message
+  self.refresh_all()
+  ```
+  Board rows are tagged with their state name, and each tag has a colour: Live green, Reserved orange, PickedUp blue, Expired gray.
+- **Low coupling / high cohesion:** only `backend_client.py` knows the wire format (`OK|`, `ERROR|`, `END`). The tabs never import each other; they only talk to `App`.
+- **Assumptions:** the default server path is `build\Debug\server.exe` on Windows and `build/server` elsewhere. An empty filter field means "any". Selecting a row loads its history.
+- **Open-closed proof:** a new screen is one new tab file plus one `add_tab(...)` line in `main.py`.
+- **Test result:** the window opened, the server started, Load demo data filled the Users table with 6 rows, and posts appeared on the Board. This was checked by a script that drives the real Tk window and the real server (results under step 14).
+- **Likely discussion question:** *Why does the GUI not call the C++ classes directly?* Because it only speaks the text protocol, it could be swapped for another language without changing the core. That is low coupling across the whole system.
