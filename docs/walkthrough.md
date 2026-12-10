@@ -229,3 +229,26 @@
 - **Open-closed proof:** Strategies are stored in `strategies_` (`std::map<std::string, std::shared_ptr<PickupStrategy>>`), so registering a new strategy needs only one new line in `SurplusService::SurplusService()`.
 - **Test result:** Built with 0 warnings; `ctest` passed 7/7 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade` with 8 checks), and `build\demo.exe` ran the full flow cleanly.
 - **Likely discussion question:** *What does `demo_main.cpp` (and the protocol layer) know about?* Only `SurplusService` (the Facade) and plain data types (`PostData`, `PostFilter`, `PostResult`, `ReceiverType`); it never touches `PostFactory`, `Validator`, `PostState`, or `PostBoard`.
+
+### Step 10: Protocol router (`CommandRouter`) and `server_main.cpp`
+- **What was built:**
+  - `core/protocol/command_router.h`, `core/protocol/command_router.cpp` — `CommandRouter` parsing `|`-delimited commands, calling `SurplusService`, and returning `OK`/`ERROR`/`END` response lines without doing I/O itself.
+  - `core/apps/server_main.cpp` — line loop reading stdin, calling `router.handleLine(line)`, printing lines, and calling `std::cout.flush()` after `END`.
+  - `tests/test_protocol.cpp`, `CMakeLists.txt` — tests `REGISTER_DONOR`, `REGISTER_RECEIVER`, `POST_FOOD`, `LIST_POSTS|||`, `CANCEL_CLAIM` errors, unknown commands, wrong argument counts, extra pipes, and `QUIT` (`protocol` test).
+- **Pattern roles:**
+  | Role | Class / App | File |
+  | --- | --- | --- |
+  | Protocol Adapter / Router | `CommandRouter` | `core/protocol/command_router.h`, `core/protocol/command_router.cpp` |
+  | Backend Server | `server` (`main`) | `core/apps/server_main.cpp` |
+- **Design problem it solves:** Keeps the Python GUI completely decoupled from C++ headers and memory; `server` talks over plain stdin/stdout text lines and `CommandRouter` stays testable without a terminal.
+- **How it works:** `handleLine` splits on `|` while preserving empty fields (so `LIST_POSTS|||` yields 3 empty filter strings), validates argument counts and numeric/boolean fields, calls `SurplusService`, catches any `std::exception` into `ERROR|<message>`, and appends `END`:
+  ```cpp
+  for (std::size_t i = 0; i < response.size(); ++i) {
+      std::cout << response[i] << "\n";
+  }
+  std::cout.flush();
+  ```
+- **Low coupling / high cohesion:** `core/protocol/` includes only `facade/surplus_service.h`, `models/food_post.h`, and `common/errors.h` — zero headers from `factory/`, `chain/`, `state/`, `observer/`, or `strategy/`.
+- **Open-closed proof:** The GUI can be replaced with any other language or UI toolkit without touching a single line of C++, because the protocol contract stays unchanged.
+- **Test result:** Built with 0 warnings; `ctest` passed 8/8 (`protocol` with 9 checks), and piping commands into `build\server.exe` produced the exact expected `OK`/`ERROR`/`END` responses.
+- **Likely discussion question:** *Why does the server flush `stdout` after every `END`?* When `stdout` is connected to a pipe (not a terminal), C++ block-buffers output; without `std::cout.flush()`, the Python GUI reading `stdout` line-by-line would hang forever waiting for `END`.
