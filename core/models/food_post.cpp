@@ -62,6 +62,17 @@ void FoodPost::expire() {
     current->expire(*this);
 }
 
+void FoodPost::revertResolveToLive() {
+    std::shared_ptr<PostState> current = state_;
+    current->revertToLive(*this);
+}
+
+void FoodPost::restoreCancelledClaim(std::shared_ptr<Receiver> winner,
+                                     const std::vector<ClaimRequest>& prevRequests) {
+    std::shared_ptr<PostState> current = state_;
+    current->restoreReserved(*this, winner, prevRequests);
+}
+
 void FoodPost::setState(std::shared_ptr<PostState> nextState) {
     state_ = nextState;
 }

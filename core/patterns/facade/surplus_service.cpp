@@ -3,6 +3,7 @@
 #include "common/event_type.h"
 #include "models/food_post.h"
 #include "patterns/chain/validator.h"
+#include "patterns/command/commands.h"
 #include "patterns/decorator/pickup_options.h"
 #include "patterns/factory/post_factory.h"
 #include "patterns/observer/post_board.h"
@@ -13,7 +14,8 @@ SurplusService::SurplusService()
     : factory_(std::make_shared<PostFactory>()),
       chain_(buildDefaultChain()),
       repository_(std::make_shared<PostRepository>()),
-      board_(std::make_shared<PostBoard>()) {
+      board_(std::make_shared<PostBoard>()),
+      commandHistory_(std::make_shared<CommandHistory>()) {
     strategies_["FIRST_COME"] = std::make_shared<FirstComeFirstServed>();
     strategies_["CHARITY_FIRST"] = std::make_shared<CharityFirst>();
     strategies_["CLOSEST_FIRST"] = std::make_shared<ClosestFirst>();
@@ -79,16 +81,50 @@ void SurplusService::requestClaim(int postId, int receiverId) {
 }
 
 int SurplusService::resolveClaims(int postId) {
+    std::shared_ptr<ResolveClaimsCommand> cmd =
+        std::make_shared<ResolveClaimsCommand>(*this, postId);
+    commandHistory_->run(cmd);
+    return cmd->winnerId();
+}
+
+void SurplusService::cancelClaim(int postId) {
+    std::shared_ptr<CancelClaimCommand> cmd =
+        std::make_shared<CancelClaimCommand>(*this, postId);
+    commandHistory_->run(cmd);
+}
+
+void SurplusService::undo() {
+    commandHistory_->undoLast();
+}
+
+std::shared_ptr<FoodPost> SurplusService::findPost(int postId) const {
+    return findPostOrThrow(postId);
+}
+
+int SurplusService::executeResolveClaims(int postId) {
     std::shared_ptr<FoodPost> post = findPostOrThrow(postId);
     int winnerId = post->resolveClaims(*currentStrategy_);
     board_->publishEvent(EventType::PostReserved, *post);
     return winnerId;
 }
 
-void SurplusService::cancelClaim(int postId) {
+void SurplusService::undoResolveClaims(int postId) {
+    std::shared_ptr<FoodPost> post = findPostOrThrow(postId);
+    // Undoing a resolve returns to Live without raising an alert.
+    post->revertResolveToLive();
+}
+
+void SurplusService::executeCancelClaim(int postId) {
     std::shared_ptr<FoodPost> post = findPostOrThrow(postId);
     post->cancelClaim();
     board_->publishEvent(EventType::ClaimCancelled, *post);
+}
+
+void SurplusService::undoCancelClaim(int postId,
+                                     std::shared_ptr<Receiver> winner,
+                                     const std::vector<ClaimRequest>& requests) {
+    std::shared_ptr<FoodPost> post = findPostOrThrow(postId);
+    post->restoreCancelledClaim(winner, requests);
 }
 
 void SurplusService::confirmPickup(int postId) {

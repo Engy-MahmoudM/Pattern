@@ -118,6 +118,11 @@ std::vector<std::string> CommandRouter::dispatch(const std::vector<std::string>&
         cmd == "GET_SUMMARY") {
         return handleQueryCommands(parts);
     }
+    if (cmd == "UNDO") {
+        requireArgs(parts, 1);
+        service_.undo();
+        return {"OK"};
+    }
     if (cmd == "QUIT") {
         requireArgs(parts, 1);
         quit_ = true;

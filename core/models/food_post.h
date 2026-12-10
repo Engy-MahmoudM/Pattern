@@ -32,6 +32,9 @@ public:
     void cancelClaim();
     void confirmPickup();
     void expire();
+    void revertResolveToLive();
+    void restoreCancelledClaim(std::shared_ptr<Receiver> winner,
+                               const std::vector<ClaimRequest>& prevRequests);
 
     void setState(std::shared_ptr<PostState> nextState);
     std::string stateName() const;

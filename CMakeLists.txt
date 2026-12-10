@@ -31,7 +31,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/baseline_before/messy_version.cpp")
 endif()
 
 enable_testing()
-set(TEST_NAMES models factory state chain observer strategy facade protocol features decorator)
+set(TEST_NAMES models factory state chain observer strategy facade protocol features decorator command)
 foreach(name ${TEST_NAMES})
     add_executable(test_${name} tests/test_${name}.cpp)
     target_link_libraries(test_${name} secondserving_core)

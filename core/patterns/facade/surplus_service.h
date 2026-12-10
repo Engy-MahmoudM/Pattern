@@ -6,9 +6,11 @@
 #include <vector>
 
 #include "common/clock.h"
+#include "models/claim_request.h"
 #include "models/post_data.h"
 #include "models/users.h"
 
+class CommandHistory;
 class FoodPost;
 class PickupStrategy;
 class PostBoard;
@@ -63,6 +65,16 @@ public:
     void advanceTime(int minutes);
     void setStrategy(const std::string& name);
     void addPickupOption(int postId, const std::string& optionName);
+    void undo();
+
+    // Command receiver helpers called by ResolveClaimsCommand and CancelClaimCommand.
+    std::shared_ptr<FoodPost> findPost(int postId) const;
+    int executeResolveClaims(int postId);
+    void undoResolveClaims(int postId);
+    void executeCancelClaim(int postId);
+    void undoCancelClaim(int postId,
+                         std::shared_ptr<Receiver> winner,
+                         const std::vector<ClaimRequest>& requests);
 
     std::vector<std::shared_ptr<FoodPost>> listPosts(const PostFilter& filter) const;
     std::vector<std::shared_ptr<User>> listUsers() const;
@@ -86,6 +98,7 @@ private:
     std::shared_ptr<Validator> chain_;
     std::shared_ptr<PostRepository> repository_;
     std::shared_ptr<PostBoard> board_;
+    std::shared_ptr<CommandHistory> commandHistory_;
     std::map<std::string, std::shared_ptr<PickupStrategy>> strategies_;
     std::shared_ptr<PickupStrategy> currentStrategy_;
     std::vector<std::shared_ptr<Donor>> donors_;

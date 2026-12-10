@@ -29,6 +29,16 @@ void PostState::expire(FoodPost&) {
     throw InvalidActionError("Cannot expire: post is " + name());
 }
 
+void PostState::revertToLive(FoodPost&) {
+    throw InvalidActionError("Cannot undo resolve: post is " + name());
+}
+
+void PostState::restoreReserved(FoodPost&,
+                                std::shared_ptr<Receiver>,
+                                const std::vector<ClaimRequest>&) {
+    throw InvalidActionError("Cannot undo cancel: post is " + name());
+}
+
 std::shared_ptr<PostState> createInitialState() {
     return std::make_shared<DraftState>();
 }
@@ -81,6 +91,19 @@ void LiveState::expire(FoodPost& post) {
     post.addHistory("Expired");
 }
 
+void LiveState::restoreReserved(FoodPost& post,
+                                std::shared_ptr<Receiver> winner,
+                                const std::vector<ClaimRequest>& requests) {
+    if (post.claimedBy) {
+        throw InvalidActionError("Cannot undo cancel: post already has a new winner");
+    }
+    post.claimedBy = winner;
+    post.requests = requests;
+    post.setState(std::make_shared<ReservedState>());
+    post.addHistory("Undo cancel: restored reservation for " +
+                    (winner ? winner->name : "unknown"));
+}
+
 std::string ReservedState::name() const {
     return "Reserved";
 }
@@ -102,6 +125,12 @@ void ReservedState::confirmPickup(FoodPost& post) {
 void ReservedState::expire(FoodPost& post) {
     post.setState(std::make_shared<ExpiredState>());
     post.addHistory("Expired");
+}
+
+void ReservedState::revertToLive(FoodPost& post) {
+    post.claimedBy = nullptr;
+    post.setState(std::make_shared<LiveState>());
+    post.addHistory("Undo resolve: returned to Live");
 }
 
 std::string PickedUpState::name() const {
