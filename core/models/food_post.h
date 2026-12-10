@@ -8,6 +8,7 @@
 #include "models/post_data.h"
 
 class Donor;
+class PickupStrategy;
 class PostState;
 class Receiver;
 
@@ -23,6 +24,13 @@ public:
     virtual std::string postType() const = 0;
     virtual int maxShelfMinutes() const = 0;
     virtual std::string describe() const = 0;
+
+    void publish();
+    void requestClaim(std::shared_ptr<Receiver> receiver, int now);
+    int resolveClaims(const PickupStrategy& strategy);
+    void cancelClaim();
+    void confirmPickup();
+    void expire();
 
     void setState(std::shared_ptr<PostState> nextState);
     std::string stateName() const;

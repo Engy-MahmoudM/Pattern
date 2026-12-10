@@ -1,5 +1,6 @@
 #include "models/food_post.h"
 #include "models/users.h"
+#include "patterns/state/post_state.h"
 
 FoodPost::FoodPost(int postId,
                    std::shared_ptr<Donor> postDonor,
@@ -18,7 +19,7 @@ FoodPost::FoodPost(int postId,
       requiresFridge(data.requiresFridge),
       urgent(false),
       claimedBy(nullptr),
-      state_(nullptr) {
+      state_(createInitialState()) {
     // Inherit donor area/location when the input leaves them unset.
     if (area.empty() && donor) {
         area = donor->area;
@@ -28,15 +29,43 @@ FoodPost::FoodPost(int postId,
     history.push_back("Created as Draft");
 }
 
+void FoodPost::publish() {
+    // Copy state_ first so the state object stays alive while replacing post.state_.
+    std::shared_ptr<PostState> current = state_;
+    current->publish(*this);
+}
+
+void FoodPost::requestClaim(std::shared_ptr<Receiver> receiver, int now) {
+    std::shared_ptr<PostState> current = state_;
+    current->requestClaim(*this, receiver, now);
+}
+
+int FoodPost::resolveClaims(const PickupStrategy& strategy) {
+    std::shared_ptr<PostState> current = state_;
+    return current->resolveClaims(*this, strategy);
+}
+
+void FoodPost::cancelClaim() {
+    std::shared_ptr<PostState> current = state_;
+    current->cancelClaim(*this);
+}
+
+void FoodPost::confirmPickup() {
+    std::shared_ptr<PostState> current = state_;
+    current->confirmPickup(*this);
+}
+
+void FoodPost::expire() {
+    std::shared_ptr<PostState> current = state_;
+    current->expire(*this);
+}
+
 void FoodPost::setState(std::shared_ptr<PostState> nextState) {
     state_ = nextState;
 }
 
 std::string FoodPost::stateName() const {
-    if (!state_) {
-        return "Draft";
-    }
-    return "Initialized";
+    return state_->name();
 }
 
 void FoodPost::addHistory(const std::string& entry) {

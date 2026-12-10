@@ -99,3 +99,29 @@
 - **Open-closed proof:** Adding a new food type (e.g., `"dairy"`) requires adding a new `DairyProduct : public FoodPost` class plus one `if` return block inside `PostFactory::createPost` — zero edits to the repository, states, or tests.
 - **Test result:** Built with 0 warnings; `ctest` passed 2/2 (`models` and `factory`, 5 checks in `test_factory`).
 - **Likely discussion question:** *Where is the only `if/else` on food post type?* Inside `PostFactory::createPost()` in `core/patterns/factory/post_factory.cpp`; every other component uses virtual methods on `FoodPost`.
+
+### Step 5: State pattern (`PostState` and concrete states)
+- **What was built:**
+  - `core/patterns/strategy/pickup_strategy.h` — abstract `PickupStrategy` interface forward-declared by `PostState` (concrete strategies come in Step 8).
+  - `core/patterns/state/post_state.h` — abstract `PostState` base class plus `createInitialState()`.
+  - `core/patterns/state/states.h`, `core/patterns/state/states.cpp` — `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState`.
+  - `core/models/food_post.h`, `core/models/food_post.cpp` — updated `FoodPost` to start in `DraftState` and forward lifecycle calls to `state_` after copying the `std::shared_ptr`.
+  - `tests/test_state.cpp`, `CMakeLists.txt` — tests every transition row plus illegal actions (`state` test).
+- **Pattern roles:**
+  | Role | Class | File |
+  | --- | --- | --- |
+  | Context | `FoodPost` | `core/models/food_post.h`, `core/models/food_post.cpp` |
+  | State (abstract) | `PostState` | `core/patterns/state/post_state.h` |
+  | Concrete States | `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState` | `core/patterns/state/states.h`, `core/patterns/state/states.cpp` |
+- **Design problem it solves:** In `messy_version.cpp`, every lifecycle method (`publish`, `claim`, `cancel`, `pickup`) began with a brittle `if/else` chain on a string `status`, scattering transition rules across the whole class.
+- **How it works:** `FoodPost` delegates each action to `state_`, copying the `std::shared_ptr<PostState>` into a local `current` first so the running state object is not destroyed mid-method when it replaces `post.state_`. Invalid transitions fall through to `PostState`'s base methods, which throw `InvalidActionError`:
+  ```cpp
+  void FoodPost::publish() {
+      std::shared_ptr<PostState> current = state_;
+      current->publish(*this);
+  }
+  ```
+- **Low coupling / high cohesion:** `food_post.cpp` includes only the abstract `post_state.h` (via `createInitialState()`), never concrete `states.h`, and `post_state.h` only forward-declares `FoodPost`, `Receiver`, and `PickupStrategy`.
+- **Open-closed proof:** Adding an `OnHoldState` (CR5) requires creating the new `PostState` subclass and pointing one transition at it (`post.setState(std::make_shared<OnHoldState>())`) without touching `PickedUpState`, `ExpiredState`, or `FoodPost`'s public API.
+- **Test result:** Built with 0 warnings; `ctest` passed 3/3 (`models`, `factory`, `state` with 11 checks).
+- **Likely discussion question:** *Why does `FoodPost` copy `state_` into a local `current` before calling it?* Because a state like `DraftState::publish` calls `post.setState(std::make_shared<LiveState>())`, which overwrites `post.state_`; without the local copy, `DraftState` could be destroyed while its own method is still running.
