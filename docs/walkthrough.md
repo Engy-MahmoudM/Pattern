@@ -202,3 +202,30 @@
 - **Open-closed proof:** Adding a new rule (e.g., `"MOST_URGENT"` or `"LARGEST_CHARITY"`, CR4) needs only a new `PickupStrategy` subclass and one registration line in the Facade's strategy map.
 - **Test result:** Built with 0 warnings; `ctest` passed 6/6 (`models`, `factory`, `state`, `chain`, `observer`, `strategy` with 5 checks).
 - **Likely discussion question:** *How is Strategy different from State here?* Strategy is chosen from outside (by the user or urgency rule) to swap how a claim winner is picked, whereas State changes internally as the post moves through its lifecycle (`Draft -> Live -> Reserved -> PickedUp/Expired`).
+
+### Step 9: Facade pattern (`SurplusService`) and console demo (`demo_main.cpp`)
+- **What was built:**
+  - `core/patterns/facade/surplus_service.h`, `core/patterns/facade/surplus_service.cpp` — `SurplusService` Facade owning `Clock`, `PostFactory`, `Validator` chain, `PostRepository`, `PostBoard`, and `PickupStrategy` registry.
+  - `core/apps/demo_main.cpp` — scripted console demo walking through steps 1–8 and 10 of Section 16.
+  - `tests/test_facade.cpp`, `CMakeLists.txt` — tests full end-to-end flow through `SurplusService` only (`facade` test).
+- **Pattern roles:**
+  | Role | Class | File |
+  | --- | --- | --- |
+  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h`, `core/patterns/facade/surplus_service.cpp` |
+  | Subsystems | `PostFactory`, `Validator`, `PostRepository`, `PostBoard`, `PickupStrategy`, `Clock` | `core/patterns/*`, `core/repository/`, `core/common/` |
+  | Client App | `demo` (`main`) | `core/apps/demo_main.cpp` |
+- **Design problem it solves:** Without a Facade, callers (`demo_main.cpp` and later `command_router.cpp`) would have to coordinate six subsystems (`PostFactory`, validation chain, `PostState`, `PostRepository`, `PostBoard`, `Clock`) manually and repeat the same steps everywhere.
+- **How it works:** `SurplusService::postFood` creates the post via `PostFactory`, runs the `Validator` chain (returning `PostResult{false, 0, reason}` on rejection without throwing), transitions the post to `Live`, stores it in `PostRepository`, and fires `PostLive` on `PostBoard`:
+  ```cpp
+  ValidationResult check = chain_->check(*post, now);
+  if (!check.ok) {
+      return PostResult{false, 0, check.reason};
+  }
+  post->publish();
+  repository_->add(post);
+  board_->publishEvent(EventType::PostLive, *post);
+  ```
+- **Low coupling / high cohesion:** `surplus_service.h` forward-declares all subsystem classes (`PostFactory`, `Validator`, `PostRepository`, `PostBoard`, `PickupStrategy`), so neither `demo_main.cpp` nor `test_facade.cpp` ever includes `factory/`, `chain/`, `state/`, `observer/`, or `strategy/` headers.
+- **Open-closed proof:** Strategies are stored in `strategies_` (`std::map<std::string, std::shared_ptr<PickupStrategy>>`), so registering a new strategy needs only one new line in `SurplusService::SurplusService()`.
+- **Test result:** Built with 0 warnings; `ctest` passed 7/7 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade` with 8 checks), and `build\demo.exe` ran the full flow cleanly.
+- **Likely discussion question:** *What does `demo_main.cpp` (and the protocol layer) know about?* Only `SurplusService` (the Facade) and plain data types (`PostData`, `PostFilter`, `PostResult`, `ReceiverType`); it never touches `PostFactory`, `Validator`, `PostState`, or `PostBoard`.
