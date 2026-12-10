@@ -344,3 +344,18 @@
 - **Open-closed proof:** Adding a new pickup option, a new undoable command, or a new notification channel (e.g., Push notification) only adds a new subclass and one registration line in `SurplusService`.
 - **Test result:** Built with 0 warnings; `ctest` passed 12/12 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade`, `protocol`, `features`, `decorator`, `command`, `adapter`); `build\demo.exe` completed steps 1–10; GUI Tier 2 controls passed.
 - **Likely discussion question:** *Why does `CancelClaimCommand::undo()` refuse to undo if the post already expired or got a new winner?* Because restoring the old winner after expiry or after someone else already claimed the post would break the post's State invariants.
+
+### Step 17: Clean-up, README, report support material, and fresh-clone check
+- **What was built:**
+  - `README.md` — full project overview, folder tour, Windows/Linux build & run commands, and the 8-item GUI manual checklist.
+  - `docs/change_requests.md` — CR1–CR5 cost comparison table filled from `baseline_before/messy_version.cpp` and the final pattern code.
+  - `docs/report_draft.md` — complete 10-section report draft matching Section 17, including one post's lifecycle walkthrough and a Mermaid sequence diagram.
+  - `docs/contribution_notes.md` — 5–8 sentence template per team member (A, B, C) for the humans to fill in.
+  - `core/patterns/facade/surplus_service.h`, `surplus_service.cpp` — extracted `buildDonorStat` helper so `getSummary` stays concise.
+- **Pattern roles:** All Tier 1 (6 patterns) and Tier 2 (3 patterns) are finalized, documented, and mapped in `docs/report_draft.md` and `docs/uml/*.mmd`.
+- **Design problem it solves:** Completes all graded documentation, change-request proofs, UML diagrams, and clean-clone verification required by Section 20.
+- **How it works:** Audited all headers and source files for zero forbidden constructs (`new`/`delete`, `dynamic_cast`, `auto`, `std::function`, printing inside `core/patterns/`, forbidden includes in `core/protocol/` or `core/apps/`), rebuilt from a fresh `git clone`, and ran all 12 tests plus `demo.exe` and the GUI checks.
+- **Low coupling / high cohesion:** Confirmed zero includes from `core/protocol/` or `core/apps/` into `factory/`, `chain/`, `state/`, `observer/`, `strategy/`, `decorator/`, `command/`, or `adapter/`.
+- **Open-closed proof:** Documented for all patterns in `docs/change_requests.md` and `docs/report_draft.md` Section 9.
+- **Test result:** Built with 0 warnings; `ctest` passed 12/12 on both the working repo and a fresh `git clone`; `demo.exe` and `messy_version.exe` ran cleanly.
+- **Likely discussion question:** *Show low coupling and high cohesion in your code.* High cohesion: `FoodPost` only holds post data and state delegation, `PostRepository` only stores/filters posts, and each `Validator` checks one rule; low coupling: `CommandRouter` and `demo_main.cpp` talk only to `SurplusService`, and the Python GUI talks only over stdin/stdout text lines.

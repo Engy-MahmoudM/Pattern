@@ -11,6 +11,9 @@
 #include "models/users.h"
 
 class CommandHistory;
+class FakeEmailApi;
+class FakeSmsApi;
+class FakeWhatsAppApi;
 class FoodPost;
 class PickupStrategy;
 class PostBoard;
@@ -65,6 +68,7 @@ public:
     void advanceTime(int minutes);
     void setStrategy(const std::string& name);
     void addPickupOption(int postId, const std::string& optionName);
+    void setReceiverChannel(int receiverId, const std::string& channelName);
     void undo();
 
     // Command receiver helpers called by ResolveClaimsCommand and CancelClaimCommand.
@@ -92,6 +96,8 @@ private:
     std::shared_ptr<Donor> findDonorOrThrow(int donorId) const;
     std::shared_ptr<Receiver> findReceiverOrThrow(int receiverId) const;
     std::shared_ptr<FoodPost> findPostOrThrow(int postId) const;
+    SummaryStat buildDonorStat(const Donor& donor,
+                               const std::vector<std::shared_ptr<FoodPost>>& posts) const;
 
     Clock clock_;
     std::shared_ptr<PostFactory> factory_;
@@ -99,6 +105,9 @@ private:
     std::shared_ptr<PostRepository> repository_;
     std::shared_ptr<PostBoard> board_;
     std::shared_ptr<CommandHistory> commandHistory_;
+    std::shared_ptr<FakeSmsApi> smsApi_;
+    std::shared_ptr<FakeWhatsAppApi> whatsappApi_;
+    std::shared_ptr<FakeEmailApi> emailApi_;
     std::map<std::string, std::shared_ptr<PickupStrategy>> strategies_;
     std::shared_ptr<PickupStrategy> currentStrategy_;
     std::vector<std::shared_ptr<Donor>> donors_;

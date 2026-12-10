@@ -2,6 +2,7 @@
 #include "common/errors.h"
 #include "common/event_type.h"
 #include "models/food_post.h"
+#include "patterns/adapter/channels.h"
 #include "patterns/chain/validator.h"
 #include "patterns/command/commands.h"
 #include "patterns/decorator/pickup_options.h"
@@ -15,7 +16,10 @@ SurplusService::SurplusService()
       chain_(buildDefaultChain()),
       repository_(std::make_shared<PostRepository>()),
       board_(std::make_shared<PostBoard>()),
-      commandHistory_(std::make_shared<CommandHistory>()) {
+      commandHistory_(std::make_shared<CommandHistory>()),
+      smsApi_(std::make_shared<FakeSmsApi>()),
+      whatsappApi_(std::make_shared<FakeWhatsAppApi>()),
+      emailApi_(std::make_shared<FakeEmailApi>()) {
     strategies_["FIRST_COME"] = std::make_shared<FirstComeFirstServed>();
     strategies_["CHARITY_FIRST"] = std::make_shared<CharityFirst>();
     strategies_["CLOSEST_FIRST"] = std::make_shared<ClosestFirst>();
@@ -54,6 +58,7 @@ int SurplusService::registerReceiver(const std::string& name,
     nextUserId_ = nextUserId_ + 1;
     std::shared_ptr<Receiver> receiver = std::make_shared<Receiver>(
         id, name, type, area, x, y, wantedAreas, wantedTypes);
+    receiver->setChannel(std::make_shared<SmsChannel>(smsApi_));
     receivers_.push_back(receiver);
     board_->subscribe(receiver);
     return id;
@@ -175,6 +180,20 @@ void SurplusService::addPickupOption(int postId, const std::string& optionName) 
                      post->pickupService()->describe() + ")");
 }
 
+void SurplusService::setReceiverChannel(int receiverId,
+                                        const std::string& channelName) {
+    std::shared_ptr<Receiver> receiver = findReceiverOrThrow(receiverId);
+    if (channelName == "SMS") {
+        receiver->setChannel(std::make_shared<SmsChannel>(smsApi_));
+    } else if (channelName == "WHATSAPP") {
+        receiver->setChannel(std::make_shared<WhatsAppChannel>(whatsappApi_));
+    } else if (channelName == "EMAIL") {
+        receiver->setChannel(std::make_shared<EmailChannel>(emailApi_));
+    } else {
+        throw ValidationError("Unknown notification channel: " + channelName);
+    }
+}
+
 std::vector<std::shared_ptr<FoodPost>> SurplusService::listPosts(
     const PostFilter& filter) const {
     return repository_->listFiltered(filter.state, filter.area, filter.type);
@@ -217,6 +236,25 @@ std::vector<std::string> SurplusService::getHistory(int postId) const {
     return findPostOrThrow(postId)->history;
 }
 
+SummaryStat SurplusService::buildDonorStat(
+    const Donor& donor,
+    const std::vector<std::shared_ptr<FoodPost>>& posts) const {
+    int meals = 0;
+    int expired = 0;
+    for (std::size_t i = 0; i < posts.size(); ++i) {
+        if (posts[i]->donor && posts[i]->donor->id == donor.id) {
+            if (posts[i]->stateName() == "PickedUp") {
+                meals = meals + posts[i]->quantity;
+            } else if (posts[i]->stateName() == "Expired") {
+                expired = expired + 1;
+            }
+        }
+    }
+    return SummaryStat{
+        "donor_" + donor.name,
+        "meals_saved=" + std::to_string(meals) + ",expired=" + std::to_string(expired)};
+}
+
 std::vector<SummaryStat> SurplusService::getSummary() const {
     std::vector<std::shared_ptr<FoodPost>> posts = repository_->listAll();
     int mealsSaved = 0;
@@ -246,20 +284,7 @@ std::vector<SummaryStat> SurplusService::getSummary() const {
         SummaryStat{"posts_reserved", std::to_string(reservedCount)}
     };
     for (std::size_t d = 0; d < donors_.size(); ++d) {
-        int dMeals = 0;
-        int dExpired = 0;
-        for (std::size_t i = 0; i < posts.size(); ++i) {
-            if (posts[i]->donor && posts[i]->donor->id == donors_[d]->id) {
-                if (posts[i]->stateName() == "PickedUp") {
-                    dMeals = dMeals + posts[i]->quantity;
-                } else if (posts[i]->stateName() == "Expired") {
-                    dExpired = dExpired + 1;
-                }
-            }
-        }
-        stats.push_back(SummaryStat{
-            "donor_" + donors_[d]->name,
-            "meals_saved=" + std::to_string(dMeals) + ",expired=" + std::to_string(dExpired)});
+        stats.push_back(buildDonorStat(*donors_[d], posts));
     }
     return stats;
 }
