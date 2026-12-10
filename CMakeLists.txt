@@ -26,3 +26,6 @@ foreach(name ${TEST_NAMES})
   target_link_libraries(test_${name} secondserving_core)
   add_test(NAME ${name} COMMAND test_${name})
 endforeach()
+
+# The deliberately messy "before" version (spec section 13). It does not use the core library.
+add_executable(messy_version baseline_before/messy_version.cpp)
