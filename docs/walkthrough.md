@@ -59,3 +59,30 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** fails here on purpose: no change can be made by only adding files.
 - **Test result:** build exit 0, 0 warnings. `messy_version.exe` printed a post, a rejection (missing allergens), claim + "SMS sent" lines, the winner (Sara), cancel back to Live, claim again, pickup (`PickedUp`), and the refused late claim.
 - **Likely discussion question:** *State: why not just a status string?* Because then every action starts with the same if/else on the string, and a new status (like "On Hold") means editing every action; with State each status is one class that knows its own allowed actions.
+
+### Step 3: Domain models and PostRepository
+- **What was built:**
+  - `core/models/users.h/.cpp`: `User` (id, name, area, x, y, inbox), `Donor` (business name, verified), `Receiver` (type, wanted areas/types).
+  - `core/models/food_post.h/.cpp`: abstract `FoodPost` plus the four food types `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce`.
+  - `core/models/post_data.h`: plain input struct for the Factory. `core/models/claim_request.h`: one claim request.
+  - `core/repository/post_repository.h/.cpp`: stores and finds posts.
+  - `tests/test_models.cpp`: 10 checks.
+- **Pattern roles:** the Factory's products are created here (the Factory itself comes in step 4).
+
+  | Role | Class | File |
+  |---|---|---|
+  | Product (abstract) | `FoodPost` | `core/models/food_post.h` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h/.cpp` |
+  | Repository (no pattern) | `PostRepository` | `core/repository/post_repository.h` |
+- **Design problem it solves:** in the baseline, shelf life, default unit, display text and the allergen rule were each an if/else on a `postType` string. Here each food type is a class that answers those questions itself (`maxShelfMinutes()`, `defaultUnit()`, `describe()`, `needsAllergenList()`).
+- **How it works:** `FoodPost` holds the shared data; the subclasses only answer type-specific questions. Example:
+  ```cpp
+  int Produce::maxShelfMinutes() const { return 2880; }
+  bool Produce::needsAllergenList() const { return false; }   // the only type without an allergen list
+  ```
+- **Low coupling / high cohesion:** `PostRepository` has exactly one job (store/find). `food_post.h` only *forward-declares* `Donor` and `Receiver`; `food_post.cpp` includes the real `users.h`.
+- **Assumptions:** the inbox lives in `User` (both donors and receivers get messages). An empty wanted-areas/types list means "anything". `User` inherits `Observer` only from step 7, when the Observer interface exists.
+- **Open-closed proof:** see step 4 (adding a type = one new class + one line in the factory).
+- **Test result:** `test_models`: 10 PASS, 0 FAIL. `ctest`: 1/1 passed. 0 warnings.
+- **Incident:** the first build of this step crashed the MSVC linker (`LNK1000`). The real cause was that drive C: was full (about 2 MB free). The project was cloned to `D:\savr` with full history and all work continues there; compiler temp files also go to D:. No code change was needed.
+- **Likely discussion question:** *Factory: where is the only if/else on type?* After step 4 it is only inside `PostFactory::createPost`; every other "it depends on the type" question is answered by the post subclass through a virtual method.
