@@ -77,3 +77,25 @@
 - **Open-closed proof:** Not applicable to Step 3 (patterns start in Step 4).
 - **Test result:** Built with 0 warnings; `ctest` passed 1/1 (`models` with 7 checks).
 - **Likely discussion question:** *What is `FoodPost`'s single responsibility?* `FoodPost` only holds post data and delegates lifecycle behavior to its `PostState`; it never validates, alerts observers, or chooses claim winners.
+
+### Step 4: Factory pattern (`PostFactory`)
+- **What was built:**
+  - `core/patterns/factory/post_factory.h`, `core/patterns/factory/post_factory.cpp` — `PostFactory::createPost(...)` creating the four concrete `FoodPost` products.
+  - `tests/test_factory.cpp`, `CMakeLists.txt` — tests all four post types and `ValidationError` on unknown types (`factory` test).
+- **Pattern roles:**
+  | Role | Class | File |
+  | --- | --- | --- |
+  | Creator | `PostFactory` | `core/patterns/factory/post_factory.h`, `core/patterns/factory/post_factory.cpp` |
+  | Product (abstract) | `FoodPost` | `core/models/food_post.h`, `core/models/food_post.cpp` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h`, `core/models/food_post.cpp` |
+- **Design problem it solves:** In `messy_version.cpp`, `postType` was checked with `if/else` in four places (`maxShelfMinutes`, `storageRule`, `label`, `validate`). Adding a new food type meant hunting down and editing every `if/else`.
+- **How it works:** `PostFactory::createPost` is the single place that inspects `data.postType` and constructs the matching `std::shared_ptr<FoodPost>` subclass (or throws `ValidationError`). Rest of the system calls polymorphic `maxShelfMinutes()` and `describe()` without checking type strings:
+  ```cpp
+  if (data.postType == "cooked") {
+      return std::make_shared<CookedMeal>(id, donor, data, now);
+  }
+  ```
+- **Low coupling / high cohesion:** Callers receive a `std::shared_ptr<FoodPost>` and depend only on the abstract `FoodPost` interface; `post_factory.h` forward-declares `Donor`, `FoodPost`, and `PostData`.
+- **Open-closed proof:** Adding a new food type (e.g., `"dairy"`) requires adding a new `DairyProduct : public FoodPost` class plus one `if` return block inside `PostFactory::createPost` — zero edits to the repository, states, or tests.
+- **Test result:** Built with 0 warnings; `ctest` passed 2/2 (`models` and `factory`, 5 checks in `test_factory`).
+- **Likely discussion question:** *Where is the only `if/else` on food post type?* Inside `PostFactory::createPost()` in `core/patterns/factory/post_factory.cpp`; every other component uses virtual methods on `FoodPost`.
