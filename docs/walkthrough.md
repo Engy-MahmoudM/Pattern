@@ -195,3 +195,33 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** the test's `CountingObserver` subscribes and receives events with zero changes to `PostBoard`. A real new listener (e.g. an audit log) is one new class + one `subscribe(...)` line where the Facade wires things up.
 - **Test result:** `test_observer`: 12 PASS, 0 FAIL. `ctest`: 5/5 passed. 0 warnings.
 - **Likely discussion question:** *Who is the Subject and who are the Observers? How would you add a listener?* `PostBoard` is the Subject; `Receiver` and `Donor` are Observers. To add a listener, write a class that implements `wants` and `update` and subscribe it; the board does not change.
+
+### Step 8: Strategy
+- **What was built:**
+  - `core/patterns/strategy/strategies.h/.cpp`: `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst`.
+  - `core/patterns/strategy/pickup_strategy.h`: unchanged (the abstract `PickupStrategy` already existed since step 5).
+  - `tests/test_strategy.cpp`: 11 checks.
+  - `CMakeLists.txt`: `strategy` added to `TEST_NAMES`.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Strategy (abstract) | `PickupStrategy` | `core/patterns/strategy/pickup_strategy.h` |
+  | Concrete Strategies | `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst` | `core/patterns/strategy/strategies.h/.cpp` |
+  | Context | `FoodPost::resolveClaims` (via `LiveState::resolveClaims`) | `core/models/food_post.h`, `core/patterns/state/states.cpp` |
+  | Client that picks the strategy | `SurplusService::setStrategy` (step 9) | `core/patterns/facade/surplus_service.cpp` |
+- **Design problem it solves:** the baseline's `resolve` always took `requests[0]`, so "first come" was hard-coded. A charity-first or closest-first rule meant rewriting `resolve` and adding if/else for which rule is active. Now each rule is its own class, and the resolving code just calls `choose()`.
+- **How it works:** every strategy answers one question: "given these requests and this post, which index wins?" (or -1 if there are none). `LiveState::resolveClaims` calls `strategy.choose(...)` on the abstract type and never knows which rule it got. `ClosestFirst` compares squared distances, so no square root is needed:
+  ```cpp
+  int distance = squaredDistance(requests[i], post);
+  bool closer = (best == -1 || distance < bestDistance);
+  bool tieButEarlier = (best != -1 && distance == bestDistance &&
+                        isEarlier(requests[i], requests[best]));
+  if (closer || tieButEarlier) { best = i; bestDistance = distance; }
+  ```
+  `CharityFirst` looks only at charities first; if none asked, it reuses `FirstComeFirstServed` instead of copying its loop.
+- **Low coupling / high cohesion:** `pickup_strategy.h` only forward-declares `FoodPost`; `states.cpp` includes only that abstract header, never `strategies.h`. So the State code cannot even see the concrete rules; only the Facade (step 9) will create them.
+- **Assumptions:** ties use the rules in spec 10.4: equal `requestedAt` keeps the earlier list position; equal distance goes to the smaller `requestedAt`. Choosing a strategy by name (`FIRST_COME` etc.) happens in the Facade's `setStrategy` in step 9, not here.
+- **Open-closed proof:** a "LargestGroupFirst" rule = one new class implementing `choose` and `name` (new code) + one `if (name == "LARGEST_GROUP")` line in `SurplusService::setStrategy`. `FoodPost`, the states and the other strategies do not change.
+- **Test result:** `test_strategy`: 11 PASS, 0 FAIL (same 4 requests give Omar / Hope / Sara for the three strategies, -1 on empty x3, charity fallback, both tie rules, names, and a real `FoodPost` resolved through a `shared_ptr<PickupStrategy>` gives Hope). `ctest`: 6/6 passed. 0 warnings.
+- **Likely discussion question:** *Strategy: how is it different from State?* A Strategy is chosen from outside (the admin picks the pickup rule) to swap one algorithm, and it never changes by itself. A State changes by itself as the post moves through its life (Live to Reserved to PickedUp).
