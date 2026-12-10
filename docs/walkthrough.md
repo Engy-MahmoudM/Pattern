@@ -543,4 +543,4 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   - `UNDO` over the protocol with an empty stack is refused.
 
   The first run had 1 FAIL: my test expected an older resolve on the stack, but it had already been undone and removed earlier in the test. I fixed the test's expectation; the code was right. `ctest`: 11/11 passed, 0 warnings. A GUI smoke run did resolve, then cancel, then Undo, and the Board showed Reserved again.
-- **Likely discussion question:** *Undo a cancel after someone else won the post: what happens?* The post is Reserved again, and `ReservedState` does not override `undoCancel`, so the base `PostState` throws `InvalidActionError`. The GUI shows "Cannot undo cancel: post is Reserved".
+- **Likely discussion question:** *What happens if you press Undo after the post was picked up?* The newest command is the resolve, and its `undo()` calls `post.undoResolve()`. `PickedUpState` does not override that action, so the base `PostState` throws `InvalidActionError("Cannot undo resolve: post is PickedUp")`, which the GUI shows in a message box (tested in `test_command`).
