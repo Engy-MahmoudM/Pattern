@@ -8,6 +8,7 @@
 #include "models/post_data.h"
 
 class Donor;
+class PickupService;
 class PickupStrategy;
 class PostState;
 class Receiver;
@@ -35,6 +36,8 @@ public:
     void setState(std::shared_ptr<PostState> nextState);
     std::string stateName() const;
     void addHistory(const std::string& entry);
+    std::shared_ptr<PickupService> pickupService() const;
+    void setPickupService(std::shared_ptr<PickupService> service);
 
     int id;
     std::shared_ptr<Donor> donor;
@@ -54,6 +57,7 @@ public:
 
 private:
     std::shared_ptr<PostState> state_;
+    std::shared_ptr<PickupService> pickupService_;
 };
 
 // Concrete Product: prepared cooked meal with a 6-hour max shelf life.

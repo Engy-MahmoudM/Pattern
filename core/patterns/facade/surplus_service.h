@@ -62,6 +62,7 @@ public:
     void confirmPickup(int postId);
     void advanceTime(int minutes);
     void setStrategy(const std::string& name);
+    void addPickupOption(int postId, const std::string& optionName);
 
     std::vector<std::shared_ptr<FoodPost>> listPosts(const PostFilter& filter) const;
     std::vector<std::shared_ptr<User>> listUsers() const;
@@ -72,6 +73,8 @@ public:
     std::vector<SummaryStat> getSummary() const;
     int getClock() const;
     std::string getStrategyName() const;
+    std::string getPickupDescription(int postId) const;
+    int getPickupEffort(int postId) const;
 
 private:
     std::shared_ptr<Donor> findDonorOrThrow(int donorId) const;

@@ -110,7 +110,7 @@ std::vector<std::string> CommandRouter::dispatch(const std::vector<std::string>&
         return handleUserCommands(parts);
     }
     if (cmd == "POST_FOOD" || cmd == "REQUEST_CLAIM" || cmd == "RESOLVE_CLAIMS" ||
-        cmd == "CANCEL_CLAIM" || cmd == "CONFIRM_PICKUP") {
+        cmd == "CANCEL_CLAIM" || cmd == "CONFIRM_PICKUP" || cmd == "ADD_OPTION") {
         return handlePostCommands(parts);
     }
     if (cmd == "ADVANCE_TIME" || cmd == "GET_CLOCK" || cmd == "SET_STRATEGY" ||
@@ -202,6 +202,11 @@ std::vector<std::string> CommandRouter::handlePostCommands(
     if (cmd == "CANCEL_CLAIM") {
         requireArgs(parts, 2);
         service_.cancelClaim(parseIntField(parts[1], "postId"));
+        return {"OK"};
+    }
+    if (cmd == "ADD_OPTION") {
+        requireArgs(parts, 3);
+        service_.addPickupOption(parseIntField(parts[1], "postId"), parts[2]);
         return {"OK"};
     }
     requireArgs(parts, 2);

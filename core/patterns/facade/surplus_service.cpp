@@ -3,6 +3,7 @@
 #include "common/event_type.h"
 #include "models/food_post.h"
 #include "patterns/chain/validator.h"
+#include "patterns/decorator/pickup_options.h"
 #include "patterns/factory/post_factory.h"
 #include "patterns/observer/post_board.h"
 #include "patterns/strategy/strategies.h"
@@ -124,6 +125,20 @@ void SurplusService::setStrategy(const std::string& name) {
     currentStrategy_ = it->second;
 }
 
+void SurplusService::addPickupOption(int postId, const std::string& optionName) {
+    std::shared_ptr<FoodPost> post = findPostOrThrow(postId);
+    std::shared_ptr<PickupService> current = post->pickupService();
+    if (optionName == "DELIVERY") {
+        post->setPickupService(std::make_shared<DeliveryOption>(current));
+    } else if (optionName == "REFRIGERATED") {
+        post->setPickupService(std::make_shared<RefrigeratedOption>(current));
+    } else {
+        throw ValidationError("Unknown pickup option: " + optionName);
+    }
+    post->addHistory("Added pickup option: " + optionName + " (" +
+                     post->pickupService()->describe() + ")");
+}
+
 std::vector<std::shared_ptr<FoodPost>> SurplusService::listPosts(
     const PostFilter& filter) const {
     return repository_->listFiltered(filter.state, filter.area, filter.type);
@@ -219,6 +234,14 @@ int SurplusService::getClock() const {
 
 std::string SurplusService::getStrategyName() const {
     return currentStrategy_->name();
+}
+
+std::string SurplusService::getPickupDescription(int postId) const {
+    return findPostOrThrow(postId)->pickupService()->describe();
+}
+
+int SurplusService::getPickupEffort(int postId) const {
+    return findPostOrThrow(postId)->pickupService()->effortPoints();
 }
 
 std::shared_ptr<Donor> SurplusService::findDonorOrThrow(int donorId) const {

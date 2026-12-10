@@ -1,5 +1,6 @@
 #include "models/food_post.h"
 #include "models/users.h"
+#include "patterns/decorator/pickup_service.h"
 #include "patterns/state/post_state.h"
 
 FoodPost::FoodPost(int postId,
@@ -19,7 +20,8 @@ FoodPost::FoodPost(int postId,
       requiresFridge(data.requiresFridge),
       urgent(false),
       claimedBy(nullptr),
-      state_(createInitialState()) {
+      state_(createInitialState()),
+      pickupService_(createBasicPickup()) {
     // Inherit donor area/location when the input leaves them unset.
     if (area.empty() && donor) {
         area = donor->area;
@@ -70,6 +72,14 @@ std::string FoodPost::stateName() const {
 
 void FoodPost::addHistory(const std::string& entry) {
     history.push_back(entry);
+}
+
+std::shared_ptr<PickupService> FoodPost::pickupService() const {
+    return pickupService_;
+}
+
+void FoodPost::setPickupService(std::shared_ptr<PickupService> service) {
+    pickupService_ = service;
 }
 
 CookedMeal::CookedMeal(int postId,
