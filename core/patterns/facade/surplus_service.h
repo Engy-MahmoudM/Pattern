@@ -14,6 +14,7 @@ class Validator;
 class PostRepository;
 class PostBoard;
 class PickupStrategy;
+class CommandHistory;
 
 // Result of postFood. A safety rejection is a normal result (ok = false), not an exception.
 struct PostResult {
@@ -79,6 +80,8 @@ public:
     void setStrategy(const std::string& name);
     // Tier 2 (Decorator): wraps the post's pickup service in DELIVERY or REFRIGERATED.
     void addOption(int postId, const std::string& optionName);
+    // Tier 2 (Command): undoes the newest resolve or cancel.
+    void undo();
 
     // Read-only getters (defined in surplus_service_queries.cpp).
     std::vector<PostSummary> listPosts(const PostFilter& filter) const;
@@ -107,6 +110,7 @@ private:
     std::shared_ptr<PostBoard> board_;
     std::shared_ptr<PickupStrategy> strategy_;
     std::shared_ptr<PickupStrategy> urgentStrategy_;   // F13: always ClosestFirst
+    std::shared_ptr<CommandHistory> history_;          // Tier 2: resolve/cancel for undo
     std::vector<std::shared_ptr<Donor>> donors_;
     std::vector<std::shared_ptr<Receiver>> receivers_;
     int nextUserId_;

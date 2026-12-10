@@ -42,6 +42,16 @@ void FoodPost::expire() {
     current->expire(*this);
 }
 
+void FoodPost::undoResolve() {
+    std::shared_ptr<PostState> current = state_;
+    current->undoResolve(*this);
+}
+
+void FoodPost::undoCancel(const std::shared_ptr<Receiver>& winner, const std::vector<ClaimRequest>& requests) {
+    std::shared_ptr<PostState> current = state_;
+    current->undoCancel(*this, winner, requests);
+}
+
 std::string FoodPost::stateName() const { return state_->name(); }
 bool FoodPost::isOpen() const { return state_->isOpen(); }
 bool FoodPost::acceptsClaims() const { return state_->acceptsClaims(); }

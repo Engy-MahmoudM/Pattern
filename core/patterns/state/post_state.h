@@ -1,9 +1,12 @@
 #pragma once
+#include <memory>
 #include <string>
+#include <vector>
 #include "models/claim_request.h"
 
 class FoodPost;
 class PickupStrategy;
+class Receiver;
 
 // State (abstract): one step of a post's life. By default every action is refused
 // with InvalidActionError; each concrete state overrides only the actions it allows.
@@ -18,6 +21,10 @@ public:
     virtual void cancelClaim(FoodPost& post);
     virtual void confirmPickup(FoodPost& post);
     virtual void expire(FoodPost& post);
+    // Tier 2 (Command): reverse a resolve or a cancel. Refused unless the state allows it.
+    virtual void undoResolve(FoodPost& post);
+    virtual void undoCancel(FoodPost& post, const std::shared_ptr<Receiver>& winner,
+                            const std::vector<ClaimRequest>& requests);
 
     // Questions the Facade asks instead of comparing state names.
     virtual bool isOpen() const;          // can still expire (Live or Reserved)

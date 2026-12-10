@@ -44,6 +44,7 @@ class BoardTab:
         ttk.Button(row, text="Resolve claims", command=self.resolve_claims).pack(side="left", padx=2)
         ttk.Button(row, text="Cancel claim", command=self.cancel_claim).pack(side="left", padx=2)
         ttk.Button(row, text="Confirm pickup", command=self.confirm_pickup).pack(side="left", padx=2)
+        ttk.Button(row, text="Undo", command=self.undo).pack(side="left", padx=2)   # Tier 2 (Command)
         # Tier 2 (Decorator): tick options, then wrap the selected post's pickup with them.
         self.delivery = tk.BooleanVar(value=False)
         self.refrigerated = tk.BooleanVar(value=False)
@@ -74,6 +75,10 @@ class BoardTab:
         post_id = self.selected_id()
         if post_id != "":
             self.app.run_action("CONFIRM_PICKUP|" + post_id)
+
+    def undo(self):
+        """Undoes the newest resolve or cancel (any post); the backend refuses if it is too late."""
+        self.app.run_action("UNDO")
 
     def add_options(self):
         post_id = self.selected_id()

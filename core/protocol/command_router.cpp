@@ -121,6 +121,10 @@ bool CommandRouter::runTier2Command(const std::vector<std::string>& fields, std:
         expectArgs(fields, 2);
         service_.addOption(parseNumber(fields[1]), fields[2]);
         out.push_back("OK");
+    } else if (name == "UNDO") {
+        expectArgs(fields, 0);
+        service_.undo();
+        out.push_back("OK");
     } else {
         return false;
     }

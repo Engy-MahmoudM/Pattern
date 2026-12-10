@@ -16,6 +16,10 @@ void PostState::resolveClaims(FoodPost&, const PickupStrategy&) { refuse("resolv
 void PostState::cancelClaim(FoodPost&) { refuse("cancel claim"); }
 void PostState::confirmPickup(FoodPost&) { refuse("confirm pickup"); }
 void PostState::expire(FoodPost&) { refuse("expire"); }
+void PostState::undoResolve(FoodPost&) { refuse("undo resolve"); }
+void PostState::undoCancel(FoodPost&, const std::shared_ptr<Receiver>&, const std::vector<ClaimRequest>&) {
+    refuse("undo cancel");
+}
 bool PostState::isOpen() const { return false; }
 bool PostState::acceptsClaims() const { return false; }
 
@@ -57,6 +61,15 @@ void LiveState::expire(FoodPost& post) {
     post.setState(std::make_shared<ExpiredState>());
     post.addHistory("Expired");
 }
+// Undo of a cancel: only while the post is still Live, i.e. nobody new has won it.
+void LiveState::undoCancel(FoodPost& post, const std::shared_ptr<Receiver>& winner,
+                           const std::vector<ClaimRequest>& requests) {
+    post.setRequests(requests);
+    post.setClaimedBy(winner);
+    post.setState(std::make_shared<ReservedState>());
+    post.addHistory("Undo: cancel reversed, reserved for " + winner->name() + " again");
+}
+
 bool LiveState::isOpen() const { return true; }
 bool LiveState::acceptsClaims() const { return true; }
 std::string LiveState::name() const { return "Live"; }
@@ -79,6 +92,14 @@ void ReservedState::expire(FoodPost& post) {
     post.setState(std::make_shared<ExpiredState>());
     post.addHistory("Expired while reserved for " + post.claimedBy()->name());
 }
+// Undo of a resolve: the requests were kept, so the post can simply be resolved again later.
+void ReservedState::undoResolve(FoodPost& post) {
+    std::string winnerName = post.claimedBy()->name();
+    post.setClaimedBy(nullptr);
+    post.setState(std::make_shared<LiveState>());
+    post.addHistory("Undo: reservation for " + winnerName + " removed; post is Live again");
+}
+
 bool ReservedState::isOpen() const { return true; }
 std::string ReservedState::name() const { return "Reserved"; }
 

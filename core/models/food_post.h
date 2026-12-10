@@ -33,6 +33,9 @@ public:
     void cancelClaim();
     void confirmPickup();
     void expire();
+    // Tier 2 (Command): undo steps, also checked by the current state.
+    void undoResolve();
+    void undoCancel(const std::shared_ptr<Receiver>& winner, const std::vector<ClaimRequest>& requests);
     std::string stateName() const;
     bool isOpen() const;
     bool acceptsClaims() const;

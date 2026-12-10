@@ -2,6 +2,8 @@
 #include "common/errors.h"
 #include "models/food_post.h"
 #include "patterns/chain/validators.h"
+#include "patterns/command/claim_commands.h"
+#include "patterns/command/command_history.h"
 #include "patterns/decorator/pickup_options.h"
 #include "patterns/factory/post_factory.h"
 #include "patterns/observer/post_board.h"
@@ -16,6 +18,7 @@ SurplusService::SurplusService()
       board_(std::make_shared<PostBoard>()),
       strategy_(std::make_shared<FirstComeFirstServed>()),
       urgentStrategy_(std::make_shared<ClosestFirst>()),
+      history_(std::make_shared<CommandHistory>()),
       nextUserId_(1),
       nextPostId_(1) {}
 
@@ -81,15 +84,19 @@ int SurplusService::resolveClaims(int postId) {
     if (post->isUrgent()) {
         rule = urgentStrategy_;
     }
-    post->resolveClaims(*rule);
-    board_->publishEvent(EventType::PostReserved, *post);
-    return post->claimedBy()->id();
+    // Run as a Command so it can be undone; the command also raises PostReserved.
+    std::shared_ptr<ResolveClaimsCommand> command = std::make_shared<ResolveClaimsCommand>(post, rule, board_);
+    history_->run(command);
+    return command->winnerId();
 }
 
 void SurplusService::cancelClaim(int postId) {
     std::shared_ptr<FoodPost> post = findPost(postId);
-    post->cancelClaim();
-    board_->publishEvent(EventType::ClaimCancelled, *post);
+    history_->run(std::make_shared<CancelClaimCommand>(post, board_));   // raises ClaimCancelled
+}
+
+void SurplusService::undo() {
+    history_->undoLast();
 }
 
 void SurplusService::confirmPickup(int postId) {

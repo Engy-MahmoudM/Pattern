@@ -492,3 +492,55 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   `ctest`: 10/10 passed, 0 warnings. A GUI smoke run that ticked both boxes and pressed Add options showed the 6-point line in the history box.
 - **Likely discussion question:** *Why not just subclasses for each combination?* Two options already need four classes, and three options need eight. With decorators, each option is one class and any combination is built at run time by wrapping.
+
+### Step 16b: Command (Tier 2)
+- **What was built:**
+  - `core/patterns/command/command.h`: `Command` (abstract) with `execute()` and `undo()`.
+  - `core/patterns/command/claim_commands.h/.cpp`: `ResolveClaimsCommand`, `CancelClaimCommand`.
+  - `core/patterns/command/command_history.h/.cpp`: `CommandHistory` (`run`, `undoLast`; a `std::vector` used as a stack).
+  - `core/patterns/state/post_state.h`, `states.h/.cpp`: two new state actions. `undoResolve` is allowed only in `ReservedState`, and `undoCancel` only in `LiveState`; every other state refuses them by default.
+  - `core/models/food_post.h/.cpp`: forwards `undoResolve()` and `undoCancel(...)` to the state, copying the pointer first like every other action.
+  - `core/patterns/facade/surplus_service.h/.cpp`: `resolveClaims` and `cancelClaim` now run through commands; new `undo()`.
+  - `core/protocol/command_router.cpp`: `UNDO`.
+  - `gui/tabs/board_tab.py`: **Undo** button.
+  - `tests/test_command.cpp`: 10 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Command (abstract) | `Command` | `core/patterns/command/command.h` |
+  | Concrete Commands | `ResolveClaimsCommand`, `CancelClaimCommand` | `core/patterns/command/claim_commands.h` |
+  | Invoker | `CommandHistory` | `core/patterns/command/command_history.h` |
+  | Receiver | `FoodPost` (its State checks each step) and `PostBoard` (alerts) | `core/models/food_post.h`, `core/patterns/observer/post_board.h` |
+  | Client | `SurplusService` (creates the commands) | `core/patterns/facade/surplus_service.cpp` |
+- **Design problem it solves:** resolve and cancel were plain method calls, so nothing remembered what happened and nothing could be reversed. A command object stores what it needs to undo itself; for a cancel, that is the previous winner and the requests.
+- **How it works:** the Facade builds a command and gives it to the history. `execute` does the work and raises the alert, and `undo` reverses it silently:
+  ```cpp
+  void CancelClaimCommand::execute() {
+      previousWinner_ = post_->claimedBy();     // remember before the state clears it
+      previousRequests_ = post_->requests();
+      post_->cancelClaim();
+      board_->publishEvent(EventType::ClaimCancelled, *post_);
+  }
+  void CancelClaimCommand::undo() {
+      post_->undoCancel(previousWinner_, previousRequests_);   // refused unless still Live
+  }
+  ```
+  The "only while still Live" rule is enforced by the State pattern itself: only `LiveState` overrides `undoCancel`, and every other state throws `Cannot undo cancel: post is <state>`.
+- **Low coupling / high cohesion:** the commands know only `FoodPost`, `PostBoard` and the abstract `PickupStrategy`. They never touch the concrete states or the protocol. `CommandHistory` knows only the abstract `Command`.
+- **Assumptions:**
+  - The spec names the Facade's internal methods as the Receiver. Here the commands call the post and the board directly, which are the objects those internal methods used. This avoids giving commands access to the Facade's private parts.
+  - `UNDO` undoes the newest command for any post.
+  - A refused undo removes that command from the stack. It refers to a post that is PickedUp or Expired, which can never become undoable again, and keeping it would block every older undo.
+  - Undoing a cancel restores the requests saved at cancel time.
+  - `REQUEST_CLAIM` is not a command; spec 10.8 lists only resolve and cancel.
+- **Open-closed proof:** an undoable "confirm pickup" needs one new `Command` subclass plus one line in `SurplusService::confirmPickup` to run it through `history_`. `CommandHistory` does not change.
+- **Test result:** `test_command` passed 10 checks with 0 failures:
+  - Undo with an empty history is refused.
+  - Resolve and its undo work; the undo sends no alert, and the post can be resolved again.
+  - Cancel and its undo give the post back to the same winner, and the undo is written in the history.
+  - Undo after pickup is refused with "Cannot undo resolve: post is PickedUp".
+  - `UNDO` over the protocol with an empty stack is refused.
+
+  The first run had 1 FAIL: my test expected an older resolve on the stack, but it had already been undone and removed earlier in the test. I fixed the test's expectation; the code was right. `ctest`: 11/11 passed, 0 warnings. A GUI smoke run did resolve, then cancel, then Undo, and the Board showed Reserved again.
+- **Likely discussion question:** *Undo a cancel after someone else won the post: what happens?* The post is Reserved again, and `ReservedState` does not override `undoCancel`, so the base `PostState` throws `InvalidActionError`. The GUI shows "Cannot undo cancel: post is Reserved".

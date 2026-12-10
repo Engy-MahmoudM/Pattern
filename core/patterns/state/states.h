@@ -14,6 +14,8 @@ public:
     void requestClaim(FoodPost& post, const ClaimRequest& request) override;
     void resolveClaims(FoodPost& post, const PickupStrategy& strategy) override;
     void expire(FoodPost& post) override;
+    void undoCancel(FoodPost& post, const std::shared_ptr<Receiver>& winner,
+                    const std::vector<ClaimRequest>& requests) override;
     bool isOpen() const override;
     bool acceptsClaims() const override;
     std::string name() const override;
@@ -25,6 +27,7 @@ public:
     void cancelClaim(FoodPost& post) override;
     void confirmPickup(FoodPost& post) override;
     void expire(FoodPost& post) override;
+    void undoResolve(FoodPost& post) override;
     bool isOpen() const override;
     std::string name() const override;
 };
