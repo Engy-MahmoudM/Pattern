@@ -1,0 +1,28 @@
+cmake_minimum_required(VERSION 3.16)
+project(SecondServing CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(NOT MSVC)
+  add_compile_options(-Wall -Wextra)
+else()
+  # MSVC does not understand -Wall -Wextra; /W4 is its equivalent warning level.
+  add_compile_options(/W4)
+endif()
+
+# Every .cpp under core/ except the programs in core/apps/ goes into one library.
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS core/*.cpp)
+list(FILTER CORE_SOURCES EXCLUDE REGEX "core/apps/")
+add_library(secondserving_core STATIC ${CORE_SOURCES})
+target_include_directories(secondserving_core PUBLIC core)
+
+enable_testing()
+# A test name is added here only when tests/test_<name>.cpp exists.
+set(TEST_NAMES)
+foreach(name ${TEST_NAMES})
+  add_executable(test_${name} tests/test_${name}.cpp)
+  target_link_libraries(test_${name} secondserving_core)
+  add_test(NAME ${name} COMMAND test_${name})
+endforeach()
