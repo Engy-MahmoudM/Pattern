@@ -1,4 +1,4 @@
-# SecondServing: Design Patterns Project Report (DRAFT)
+# Savr: Design Patterns Project Report (DRAFT)
 
 > Draft for the team to edit into the final `docs/report.pdf`. Every class and file name below is real.
 > Replace the bracketed `[...]` parts (team names, conclusion). Per-step details are in

@@ -1,4 +1,4 @@
-# SecondServing build walkthrough
+# Savr build walkthrough
 
 One section per build step (spec section 14). Written for the team to reuse in the report.
 Build environment used: Windows 11, MSVC 19.40 (Visual Studio 2022), CMake bundled with Visual Studio,
@@ -6,7 +6,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 1: Skeleton, CMake, common utilities
 - **What was built:**
-  - `CMakeLists.txt`: C++17, warnings on (`-Wall -Wextra` or `/W4` on MSVC), one static library `secondserving_core`, a test loop.
+  - `CMakeLists.txt`: C++17, warnings on (`-Wall -Wextra` or `/W4` on MSVC), one static library `savr_core`, a test loop.
   - `core/common/errors.h`: `ValidationError`, `InvalidActionError`, `NotFoundError` (all derive from `std::runtime_error`).
   - `core/common/clock.h/.cpp`: simulated clock in whole minutes (`now()`, `advance()`).
   - `core/common/event_type.h/.cpp`: `enum class EventType` and `eventName()`.
@@ -347,7 +347,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   ```python
   ok, message, data_lines = self.client.send(command_line)
   if not ok:
-      messagebox.showerror("SecondServing", message)
+      messagebox.showerror(APP_NAME, message)
       return False, message
   self.refresh_all()
   ```
@@ -570,7 +570,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   ```cpp
   void EmailChannel::send(const std::string& contact, const std::string& message) {
       // E-mail needs a subject, which the other services do not; the adapter supplies it.
-      api_->deliver(contact, "SecondServing alert", message);
+      api_->deliver(contact, "Savr alert", message);
   }
   ```
 - **Low coupling / high cohesion:** `users.h` only forward-declares `NotificationChannel`, and `users.cpp` includes only the abstract `notification_channel.h`, never a concrete adapter or service. This is the same "abstract classes only" rule that section 8 gives for models -> observer. `PostBoard` did not change at all.

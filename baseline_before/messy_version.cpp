@@ -1,4 +1,4 @@
-// messy_version.cpp: the "BEFORE" version of SecondServing.
+// messy_version.cpp: the "BEFORE" version of Savr.
 // It works, but it is messy ON PURPOSE so the report can show the pain
 // that each design pattern removes. Do not copy this style into core/.
 //

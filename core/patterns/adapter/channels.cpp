@@ -19,5 +19,5 @@ EmailChannel::EmailChannel(const std::shared_ptr<FakeEmailApi>& api) : api_(api)
 
 void EmailChannel::send(const std::string& contact, const std::string& message) {
     // E-mail needs a subject, which the other services do not; the adapter supplies it.
-    api_->deliver(contact, "SecondServing alert", message);
+    api_->deliver(contact, "Savr alert", message);
 }

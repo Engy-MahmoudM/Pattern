@@ -1,4 +1,4 @@
-"""Savr desktop GUI (Python + Tkinter) for the SecondServing core.
+"""Savr desktop GUI (Python + Tkinter).
 
 Usage:  python gui/main.py [path-to-server]
 The GUI only draws screens and sends commands; every rule lives in the C++ core.

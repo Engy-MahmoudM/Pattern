@@ -28,7 +28,7 @@ int main() {
 
     EmailChannel emailChannel(email);
     emailChannel.send("sara", "hello");
-    check(email->sent().size() == 1 && email->sent()[0] == "Email to sara [SecondServing alert]: hello",
+    check(email->sent().size() == 1 && email->sent()[0] == "Email to sara [Savr alert]: hello",
           "EmailChannel adds the subject the e-mail service needs");
 
     std::shared_ptr<Donor> donor = std::make_shared<Donor>(1, "Mona", "Cairo Kitchen", "Maadi", 2, 3, true);
