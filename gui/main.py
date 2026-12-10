@@ -12,6 +12,7 @@ from backend_client import BackendClient
 from tabs.board_tab import BoardTab
 from tabs.donor_tab import DonorTab
 from tabs.receiver_tab import ReceiverTab
+from tabs.time_tab import TimeTab
 from tabs.users_tab import UsersTab
 
 # The one place where the default server path is written.
@@ -36,6 +37,7 @@ class App:
         self.add_tab(notebook, DonorTab(notebook, self), "Donor")
         self.add_tab(notebook, ReceiverTab(notebook, self), "Receiver")
         self.add_tab(notebook, BoardTab(notebook, self), "Board")
+        self.add_tab(notebook, TimeTab(notebook, self), "Time and rules")
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.refresh_all()
 

@@ -376,3 +376,33 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** a new food type needs one new word in the `FOOD_TYPES` list of this tab, besides the C++ Factory change.
 - **Test result:** manual checks 3, 4 and 5 were driven by the GUI script (see step 14): the rejection reason was shown, the valid post appeared as Live, two receivers requested a claim, and Resolve picked the rule's winner.
 - **Likely discussion question:** *Where are the safety rules: in the GUI or in C++?* Only in C++ (the validator chain). The GUI's only checks are "field is empty" and "must be a number", as the spec requires.
+
+### Step 14: GUI part 3 (Time and rules tab)
+- **What was built:**
+  - `gui/tabs/time_tab.py`: clock display, **+30 min**, **+2 hours**, **+6 hours**, the pickup rule dropdown with **Use this rule**, and the impact summary table.
+  - `gui/main.py`: the tab added with one `add_tab` line.
+- **Pattern roles:** none in the GUI. The dropdown chooses the C++ Strategy through `SET_STRATEGY`, and advancing the clock makes the C++ State objects expire posts.
+- **Design problem it solves:** the demo needs to show expiry and the pickup rules without waiting real hours.
+- **How it works:** each time button has its own small method (no lambdas), and each one calls `advance(minutes)`:
+  ```python
+  def advance_2_hours(self):
+      self.advance(120)
+
+  def advance(self, minutes):
+      self.app.run_action("ADVANCE_TIME|" + str(minutes))
+  ```
+  After the action, `refresh_all()` reloads the Board, so expired posts turn gray.
+- **Low coupling / high cohesion:** the tab does not decide which posts expire. It only moves the clock, and the core does the rest.
+- **Open-closed proof:** a new pickup rule needs its name added to `PICKUP_RULES` here, plus one strategy class and one `setStrategy` line in C++.
+- **Test result:** a script drove the real Tk window and the real `build/Debug/server.exe` through all 8 manual checks in spec section 12, plus a "must be a number" check, with message boxes recorded instead of shown. Result: 14 PASS, 0 FAIL.
+  1. The window opened and the server started.
+  2. Load demo data showed 6 users.
+  3. A post with expiry -10 showed "Expiry time is already past".
+  4. The valid post appeared on the Board as Live, with the green tag.
+  5. Sara and Hope Kitchen requested a claim, and CHARITY_FIRST resolved it for receiver #3 (Hope Kitchen).
+  6. Cancel claim returned the post to Live.
+  7. +6 hours made it Expired, with the gray tag.
+  8. Closing the window stopped the server process.
+
+  A person should still click through the list once, because the script cannot judge colours and layout by eye.
+- **Likely discussion question:** *How is Strategy different from State?* The rule dropdown on this tab is the Strategy: chosen from outside, it swaps the algorithm. The clock buttons trigger State changes: the post moves to Expired by itself when its time runs out.
