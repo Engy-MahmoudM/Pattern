@@ -125,3 +125,31 @@
 - **Open-closed proof:** Adding an `OnHoldState` (CR5) requires creating the new `PostState` subclass and pointing one transition at it (`post.setState(std::make_shared<OnHoldState>())`) without touching `PickedUpState`, `ExpiredState`, or `FoodPost`'s public API.
 - **Test result:** Built with 0 warnings; `ctest` passed 3/3 (`models`, `factory`, `state` with 11 checks).
 - **Likely discussion question:** *Why does `FoodPost` copy `state_` into a local `current` before calling it?* Because a state like `DraftState::publish` calls `post.setState(std::make_shared<LiveState>())`, which overwrites `post.state_`; without the local copy, `DraftState` could be destroyed while its own method is still running.
+
+### Step 6: Chain of Responsibility pattern (`Validator` chain)
+- **What was built:**
+  - `core/patterns/chain/validator.h` — `ValidationResult`, abstract `Validator` (`setNext`, `addToEnd`, `check`, `checkOwnRule`), and `buildDefaultChain()`.
+  - `core/patterns/chain/validators.h`, `core/patterns/chain/validators.cpp` — `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, and `AllergenCheck`.
+  - `tests/test_chain.cpp`, `CMakeLists.txt` — tests all 5 failing rules, a valid post, and adding a test-only `PhotoCheck` with `addToEnd` (`chain` test).
+- **Pattern roles:**
+  | Role | Class / Struct | File |
+  | --- | --- | --- |
+  | Handler (abstract) | `Validator` | `core/patterns/chain/validator.h`, `core/patterns/chain/validators.cpp` |
+  | Concrete Handlers | `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, `AllergenCheck` | `core/patterns/chain/validators.h`, `core/patterns/chain/validators.cpp` |
+  | Result DTO | `ValidationResult` | `core/patterns/chain/validator.h` |
+- **Design problem it solves:** In `messy_version.cpp`, one 40-line `validate()` mixed five unrelated checks inside deeply nested `if/else` blocks, so adding or reordering a rule meant risking all other checks.
+- **How it works:** Each handler checks exactly one rule in `checkOwnRule(post, now)`. `Validator::check` runs `checkOwnRule`; if it fails, it immediately returns `ValidationResult{false, reason}`; otherwise it forwards to `next_`. `addToEnd` walks the chain with a `while` loop to attach a new handler:
+  ```cpp
+  ValidationResult mine = checkOwnRule(post, now);
+  if (!mine.ok) {
+      return mine;
+  }
+  if (next_) {
+      return next_->check(post, now);
+  }
+  return ValidationResult{true, ""};
+  ```
+- **Low coupling / high cohesion:** Each concrete handler knows only its single rule; `validator.h` forward-declares `FoodPost`, and `buildDefaultChain()` lets the Facade run the whole chain through `Validator::check` without coupling to concrete handlers.
+- **Open-closed proof:** Adding a new safety rule (CR3, e.g. `PhotoCheck`) needs only a new `Validator` subclass and one `addToEnd(...)` call in `buildDefaultChain()` (or on an existing chain) without editing any existing validator.
+- **Test result:** Built with 0 warnings; `ctest` passed 4/4 (`models`, `factory`, `state`, `chain` with 7 checks).
+- **Likely discussion question:** *What if two handlers could reject the same post?* The first handler in the chain wins and stops forwarding, returning its clear rejection reason right away.
