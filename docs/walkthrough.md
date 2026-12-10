@@ -273,3 +273,42 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   - Post #1 was picked up and its history printed.
   - The summary showed `mealsSaved: 20`.
 - **Likely discussion question:** *What does the protocol layer know about?* Only the Facade (`SurplusService`) and plain data types such as `PostData` and `PostSummary`. It never sees the factory, the chain, the states or the board, so any of them can change without touching the protocol or the GUI.
+
+### Step 10: Protocol router and server
+- **What was built:**
+  - `core/protocol/command_router.h/.cpp`: `CommandRouter::handleLine`, which splits a line and sends it to one of three small dispatchers (setup, claim, query commands).
+  - `core/protocol/command_router_handlers.cpp`: the commands that parse or format many fields (`REGISTER_*`, `POST_FOOD`, `LIST_POSTS`, `LIST_USERS`).
+  - `core/protocol/protocol_text.h/.cpp`: plain helpers `splitFields` (keeps empty fields), `parseList`, `parseNumber`, `parseFlag`, `expectArgs`, `flagText`.
+  - `core/apps/server_main.cpp`: the read, answer, print, flush loop.
+  - `tests/test_protocol.cpp`: 26 checks.
+  - `CMakeLists.txt`: new `server` target; `protocol` added to `TEST_NAMES`.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Client of the Facade | `CommandRouter` | `core/protocol/command_router.h` |
+  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h` |
+  | (program entry, no pattern) | `server_main.cpp` | `core/apps/server_main.cpp` |
+- **Design problem it solves:** the GUI must not know any C++ class. If it called the core directly, every change in the core would break the GUI, and the GUI could only be written in C++. A text protocol means the GUI only knows command names such as `POST_FOOD|...`.
+- **How it works:** `handleLine` removes a trailing `\r`, splits on `|`, and lets each dispatcher check whether the command belongs to it. Every exception from the Facade becomes one `ERROR|message` line, and every answer ends with `END`:
+  ```cpp
+  try {
+      bool known = runSetupCommand(fields, out) || runClaimCommand(fields, out) || runQueryCommand(fields, out);
+      if (!known) { out.push_back("ERROR|Unknown command: " + fields[0]); }
+  } catch (const std::runtime_error& error) {
+      out.clear();
+      out.push_back(std::string("ERROR|") + error.what());
+  }
+  out.push_back("END");
+  ```
+  `server_main.cpp` prints the lines and calls `std::cout.flush()` after each answer; without it the GUI would wait forever for `END`.
+- **Low coupling / high cohesion:** the router includes only the Facade header, `common/errors.h` and its own text helpers (checked with grep: no factory, chain, state, observer or strategy header in `core/protocol/` or `core/apps/`). The router does no input or output, so it is tested without a terminal; the server does no parsing.
+- **Assumptions:**
+  - A text field with a `|` in it cannot be told apart from an extra field, so it is rejected as "Wrong number of arguments for X".
+  - Numbers are checked by hand, because `std::stoi` accepts `12abc` and throws a non-project exception.
+  - A safety rejection from `POST_FOOD` is sent as `ERROR|<reason>`, as the spec's command table says.
+  - `GET_INBOX` works for donor ids too.
+  - Files: the spec lists only `command_router.h/.cpp`. The handlers and text helpers are in two extra files so each stays near 150 lines.
+- **Open-closed proof:** replacing the GUI with another language needs no change in the C++ core, because the protocol stays the same. A new command needs one `else if` in a dispatcher, plus a Facade method if it is a new feature.
+- **Test result:** `test_protocol`: 26 PASS, 0 FAIL. It covers the full example session from section 11, receivers with comma lists and empty lists, claims, CHARITY_FIRST, pickup, history, the clock, users and the summary. It also covers the error rules: unknown command, wrong argument count, a pipe in text, a bad number, an unknown id, a safety rejection, a trailing `\r`, and QUIT. `ctest`: 8/8 passed, 0 warnings. Piping the example session into `build/Debug/server.exe` printed exactly the spec's answers, and the server stopped after `QUIT`.
+- **Likely discussion question:** *Why does the GUI not call the C++ classes directly?* Low coupling: the GUI only knows the text protocol, so it could be rewritten in C#, Java or a web page without touching the core. The core can also change inside, as long as the commands answer the same way.

@@ -18,13 +18,17 @@ list(FILTER CORE_SOURCES EXCLUDE REGEX "core/apps/")
 add_library(secondserving_core STATIC ${CORE_SOURCES})
 target_include_directories(secondserving_core PUBLIC core)
 
+# The program the GUI starts: reads protocol lines on stdin, answers on stdout.
+add_executable(server core/apps/server_main.cpp)
+target_link_libraries(server secondserving_core)
+
 # Scripted console demo (F12). It talks to the core only through the Facade.
 add_executable(demo core/apps/demo_main.cpp)
 target_link_libraries(demo secondserving_core)
 
 enable_testing()
 # A test name is added here only when tests/test_<name>.cpp exists.
-set(TEST_NAMES models factory state chain observer strategy facade)
+set(TEST_NAMES models factory state chain observer strategy facade protocol)
 foreach(name ${TEST_NAMES})
   add_executable(test_${name} tests/test_${name}.cpp)
   target_link_libraries(test_${name} secondserving_core)
