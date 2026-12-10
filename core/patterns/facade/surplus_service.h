@@ -89,6 +89,7 @@ public:
     void setChannel(int receiverId, const std::string& channelName);
 
     // Read-only getters (defined in surplus_service_queries.cpp).
+    // Tier 2 methods above (addOption, undo, setChannel) are in surplus_service_tier2.cpp.
     std::vector<PostSummary> listPosts(const PostFilter& filter) const;
     std::vector<UserSummary> listUsers() const;
     std::vector<std::string> getInbox(int userId) const;
@@ -107,6 +108,7 @@ private:
     std::shared_ptr<FoodPost> findPost(int id) const;
     PostSummary summarize(const FoodPost& post) const;
     void addDonorStats(std::vector<SummaryStat>& stats) const;
+    void addChannelStats(std::vector<SummaryStat>& stats) const;
 
     Clock clock_;
     std::shared_ptr<PostFactory> factory_;
