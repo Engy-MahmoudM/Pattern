@@ -30,3 +30,23 @@
 - **Open-closed proof:** Not applicable to Step 1 (infrastructure/common utilities; pattern proofs start in Step 4).
 - **Test result:** Built `secondserving_core` with MSVC 19.40 (`/W4`), 0 compiler warnings; `ctest --test-dir build --output-on-failure` ran with 0 tests (expected at Step 1).
 - **Likely discussion question:** *Why is `Clock` owned by the Facade instead of being a Singleton?* Keeping `Clock` as a regular class owned by `SurplusService` avoids global state, makes unit tests isolated from one another, and follows the low-coupling rule against hidden global dependencies.
+
+### Step 2: Baseline "before" version (`messy_version.cpp`)
+- **What was built:**
+  - `baseline_before/messy_version.cpp` — single-file intentionally coupled baseline (~175 lines) demonstrating all pain points before applying patterns.
+  - `CMakeLists.txt` — added `/EHsc` for MSVC alongside `/W4` so exception unwinding compiles with zero warnings.
+- **Pattern roles:** None yet (this is the pattern-free baseline used for before/after comparison).
+- **Design problem it solves:** Shows five concrete problems in one working program: `postType` checked in four separate `if/else` chains, `status` checked at the top of `publish`/`claim`/`cancel`/`pickup`, a 40-line nested `validate()`, hard-coded `std::cout << "SMS sent to ..."` inside `claim`, and a hard-coded first-come-first-served pickup rule.
+- **How it works:** `MessyFoodPost` stores `postType` and `status` as plain `std::string` fields. `main()` publishes an invalid post (rejected), then publishes a valid bakery post, claims it for `"Hope Charity"`, cancels it, re-claims it for `"Nile Shelter"`, and confirms pickup:
+  ```cpp
+  if (status == "Live") {
+      claimQueue.push_back(receiverName);
+      claimedBy = claimQueue[0]; // hard-coded first-come-first-served
+      status = "Reserved";
+      std::cout << "SMS sent to " << donorName << ": reserved by " << claimedBy << "\n";
+  }
+  ```
+- **Low coupling / high cohesion:** Intentionally violated here — one class handles data, validation, state transitions, notifications, and pickup selection, illustrating why the refactored architecture is needed.
+- **Open-closed proof:** Not applicable (this baseline fails the open-closed test; CR1–CR5 in `docs/change_requests.md` will measure its modification cost).
+- **Test result:** Built `messy_version.exe` and `secondserving_core.lib` with 0 warnings; `ctest` ran 0 tests; `build\messy_version.exe` printed rejection, publish, claim, cancel, re-claim, and pickup.
+- **Likely discussion question:** *Why build `messy_version.cpp` first?* Having a working messy version makes the benefit of every design pattern concrete and measurable when filling out the CR1–CR5 change-request table.
