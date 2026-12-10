@@ -1,0 +1,69 @@
+%% Overall: Python GUI -> text protocol -> CommandRouter -> SurplusService (Facade) -> patterns.
+classDiagram
+  class PythonGUI {
+    <<separate program: gui/>>
+    sends one text line per command
+  }
+  class server_main {
+    <<program>>
+  }
+  class CommandRouter {
+    <<Client of Facade>>
+  }
+  class SurplusService {
+    <<Facade>>
+  }
+  class PostFactory {
+    <<Factory: Creator>>
+  }
+  class FoodPost {
+    <<Factory Product + State Context>>
+  }
+  class PostState {
+    <<abstract State>>
+  }
+  class Validator {
+    <<abstract Handler>>
+  }
+  class PostBoard {
+    <<Observer: Subject>>
+  }
+  class Observer {
+    <<abstract Observer>>
+  }
+  class User {
+    <<abstract>>
+  }
+  class Donor {
+    <<Concrete Observer>>
+  }
+  class Receiver {
+    <<Concrete Observer>>
+  }
+  class PickupStrategy {
+    <<abstract Strategy>>
+  }
+  class PostRepository {
+    <<Repository>>
+  }
+  class Clock
+  PythonGUI ..> server_main : stdin / stdout text protocol
+  server_main --> CommandRouter
+  CommandRouter --> SurplusService
+  SurplusService --> PostFactory
+  SurplusService --> Validator
+  SurplusService --> PostBoard
+  SurplusService --> PickupStrategy
+  SurplusService --> PostRepository
+  SurplusService *-- Clock
+  PostFactory ..> FoodPost : creates
+  PostRepository o--> "*" FoodPost
+  FoodPost o--> PostState
+  FoodPost --> Donor : donor
+  FoodPost --> Receiver : claimedBy
+  PostState ..> PickupStrategy : resolveClaims
+  Validator ..> FoodPost : checks
+  PostBoard o--> "*" Observer
+  Observer <|-- User
+  User <|-- Donor
+  User <|-- Receiver

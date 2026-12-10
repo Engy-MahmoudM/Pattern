@@ -1,0 +1,35 @@
+%% Factory: PostFactory is the only place with an if/else on the post type.
+classDiagram
+  class PostFactory {
+    <<Creator>>
+    +createPost(id, donor, data, now) shared_ptr~FoodPost~
+  }
+  class FoodPost {
+    <<abstract Product>>
+    +typeName() string
+    +maxShelfMinutes() int
+    +needsAllergenList() bool
+    +defaultUnit() string
+    +describe() string
+  }
+  class CookedMeal {
+    <<Concrete Product>>
+  }
+  class BakeryItem {
+    <<Concrete Product>>
+  }
+  class PackagedFood {
+    <<Concrete Product>>
+  }
+  class Produce {
+    <<Concrete Product>>
+  }
+  class PostData {
+    <<input data>>
+  }
+  FoodPost <|-- CookedMeal
+  FoodPost <|-- BakeryItem
+  FoodPost <|-- PackagedFood
+  FoodPost <|-- Produce
+  PostFactory ..> FoodPost : creates
+  PostFactory ..> PostData : reads

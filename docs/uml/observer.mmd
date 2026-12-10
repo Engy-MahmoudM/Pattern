@@ -1,0 +1,28 @@
+%% Observer: PostBoard (Subject) only knows the abstract Observer.
+classDiagram
+  class PostBoard {
+    <<Subject>>
+    -observers_ vector~shared_ptr~Observer~~
+    +subscribe(observer)
+    +unsubscribe(observer)
+    +publishEvent(event, post)
+  }
+  class Observer {
+    <<abstract Observer>>
+    +wants(event, post) bool
+    +update(event, post)
+  }
+  class User {
+    <<abstract>>
+    +inbox() vector~string~
+  }
+  class Donor {
+    <<Concrete Observer>>
+  }
+  class Receiver {
+    <<Concrete Observer>>
+  }
+  PostBoard o--> "*" Observer : observers_
+  Observer <|-- User
+  User <|-- Donor
+  User <|-- Receiver

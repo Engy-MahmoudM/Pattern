@@ -1,0 +1,40 @@
+%% Chain of Responsibility: each handler checks one rule, then passes the post on.
+classDiagram
+  class Validator {
+    <<abstract Handler>>
+    -next_ shared_ptr~Validator~
+    +setNext(next)
+    +addToEnd(handler)
+    +check(post, now) ValidationResult
+    #checkOwnRule(post, now) ValidationResult
+  }
+  class DonorVerifiedCheck {
+    <<Concrete Handler>>
+  }
+  class QuantityCheck {
+    <<Concrete Handler>>
+  }
+  class ExpiryTimeCheck {
+    <<Concrete Handler>>
+  }
+  class ShelfLifeCheck {
+    <<Concrete Handler>>
+  }
+  class AllergenCheck {
+    <<Concrete Handler>>
+  }
+  class ValidationResult {
+    +ok bool
+    +reason string
+  }
+  class SurplusService {
+    <<Client>>
+  }
+  Validator o--> "0..1" Validator : next_
+  Validator <|-- DonorVerifiedCheck
+  Validator <|-- QuantityCheck
+  Validator <|-- ExpiryTimeCheck
+  Validator <|-- ShelfLifeCheck
+  Validator <|-- AllergenCheck
+  Validator ..> ValidationResult : returns
+  SurplusService --> Validator : safetyChain_

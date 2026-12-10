@@ -312,3 +312,24 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** replacing the GUI with another language needs no change in the C++ core, because the protocol stays the same. A new command needs one `else if` in a dispatcher, plus a Facade method if it is a new feature.
 - **Test result:** `test_protocol`: 26 PASS, 0 FAIL. It covers the full example session from section 11, receivers with comma lists and empty lists, claims, CHARITY_FIRST, pickup, history, the clock, users and the summary. It also covers the error rules: unknown command, wrong argument count, a pipe in text, a bad number, an unknown id, a safety rejection, a trailing `\r`, and QUIT. `ctest`: 8/8 passed, 0 warnings. Piping the example session into `build/Debug/server.exe` printed exactly the spec's answers, and the server stopped after `QUIT`.
 - **Likely discussion question:** *Why does the GUI not call the C++ classes directly?* Low coupling: the GUI only knows the text protocol, so it could be rewritten in C#, Java or a web page without touching the core. The core can also change inside, as long as the commands answer the same way.
+
+### Step 11: Tier 1 checkpoint
+- **What was built:**
+  - `docs/uml/factory.mmd`, `state.mmd`, `observer.mmd`, `strategy.mmd`, `chain.mmd`, `facade.mmd`: one Mermaid class diagram per Tier 1 pattern, each box labelled with its role.
+  - `docs/uml/overall.mmd`: the whole system. The Python GUI is one box, talking to `server_main` over the text protocol.
+- **Pattern roles:** all six Tier 1 patterns are now in real code:
+
+  | Pattern | Main roles | Folder |
+  |---|---|---|
+  | Factory | `PostFactory` -> `FoodPost` + 4 products | `patterns/factory`, `models` |
+  | State | `FoodPost` (Context), `PostState` + 5 states | `patterns/state` |
+  | Chain of Responsibility | `Validator` + 5 handlers | `patterns/chain` |
+  | Observer | `PostBoard` (Subject), `Observer`, `Donor`, `Receiver` | `patterns/observer`, `models` |
+  | Strategy | `PickupStrategy` + 3 strategies | `patterns/strategy` |
+  | Facade | `SurplusService` | `patterns/facade` |
+- **Design problem it solves:** the checkpoint makes sure the graded part (the C++ patterns) works before any time goes into the GUI.
+- **How it works:** the diagrams are plain text, so they can be edited and versioned like code. Paste a `.mmd` file into any Mermaid viewer (for example GitHub's Markdown preview inside a ```` ```mermaid ```` block) to draw it.
+- **Low coupling / high cohesion:** visible in `overall.mmd`. The GUI box has one arrow (to the server); the router has one arrow (to the Facade); only the Facade points at the subsystems.
+- **Open-closed proof:** see steps 4-10; each pattern has its own proof.
+- **Test result:** `ctest`: 8/8 passed (models, factory, state, chain, observer, strategy, facade, protocol). 0 warnings. `build/Debug/demo.exe` exits with 0 and prints the full flow. The diagrams were written by hand and have not been rendered by a tool yet. Preview them once before putting them in the report.
+- **Likely discussion question:** *Show low coupling and high cohesion in your code.* Coupling: `CommandRouter` includes only `surplus_service.h`, and `PostBoard` includes only the abstract `observer.h`. Cohesion: `PostRepository` only stores posts, and each validator checks exactly one rule.

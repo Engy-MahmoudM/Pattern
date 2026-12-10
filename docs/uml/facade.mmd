@@ -1,0 +1,48 @@
+%% Facade: the protocol layer and the demo only ever call SurplusService.
+classDiagram
+  class SurplusService {
+    <<Facade>>
+    +registerDonor(...) int
+    +registerReceiver(...) int
+    +postFood(donorId, data) PostResult
+    +requestClaim(postId, receiverId)
+    +resolveClaims(postId) int
+    +cancelClaim(postId)
+    +confirmPickup(postId)
+    +advanceTime(minutes)
+    +setStrategy(name)
+    +listPosts(filter) vector~PostSummary~
+  }
+  class PostFactory {
+    <<Subsystem>>
+  }
+  class Validator {
+    <<Subsystem: chain>>
+  }
+  class PostRepository {
+    <<Subsystem>>
+  }
+  class PostBoard {
+    <<Subsystem>>
+  }
+  class PickupStrategy {
+    <<Subsystem>>
+  }
+  class Clock {
+    <<Subsystem>>
+  }
+  class CommandRouter {
+    <<Client>>
+    +handleLine(line) vector~string~
+  }
+  class demo_main {
+    <<Client>>
+  }
+  SurplusService --> PostFactory
+  SurplusService --> Validator
+  SurplusService --> PostRepository
+  SurplusService --> PostBoard
+  SurplusService --> PickupStrategy
+  SurplusService *-- Clock
+  CommandRouter --> SurplusService
+  demo_main ..> SurplusService

@@ -1,0 +1,44 @@
+%% State: FoodPost (Context) forwards every lifecycle action to its current PostState.
+classDiagram
+  class FoodPost {
+    <<Context>>
+    -state_ shared_ptr~PostState~
+    +publish()
+    +requestClaim(request)
+    +resolveClaims(strategy)
+    +cancelClaim()
+    +confirmPickup()
+    +expire()
+    +setState(state)
+  }
+  class PostState {
+    <<abstract State>>
+    +publish(post)
+    +requestClaim(post, request)
+    +resolveClaims(post, strategy)
+    +cancelClaim(post)
+    +confirmPickup(post)
+    +expire(post)
+    +name() string
+  }
+  class DraftState {
+    <<Concrete State>>
+  }
+  class LiveState {
+    <<Concrete State>>
+  }
+  class ReservedState {
+    <<Concrete State>>
+  }
+  class PickedUpState {
+    <<Concrete State>>
+  }
+  class ExpiredState {
+    <<Concrete State>>
+  }
+  FoodPost o--> "1" PostState : state_
+  PostState <|-- DraftState
+  PostState <|-- LiveState
+  PostState <|-- ReservedState
+  PostState <|-- PickedUpState
+  PostState <|-- ExpiredState

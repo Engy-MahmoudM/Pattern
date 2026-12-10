@@ -1,0 +1,30 @@
+%% Strategy: the pickup rule is chosen from outside (SurplusService::setStrategy).
+classDiagram
+  class PickupStrategy {
+    <<abstract Strategy>>
+    +choose(requests, post) int
+    +name() string
+  }
+  class FirstComeFirstServed {
+    <<Concrete Strategy>>
+  }
+  class CharityFirst {
+    <<Concrete Strategy>>
+  }
+  class ClosestFirst {
+    <<Concrete Strategy>>
+  }
+  class LiveState {
+    <<Context: resolves claims>>
+    +resolveClaims(post, strategy)
+  }
+  class SurplusService {
+    <<Facade: picks the strategy>>
+    -strategy_ shared_ptr~PickupStrategy~
+    +setStrategy(name)
+  }
+  PickupStrategy <|-- FirstComeFirstServed
+  PickupStrategy <|-- CharityFirst
+  PickupStrategy <|-- ClosestFirst
+  LiveState ..> PickupStrategy : choose()
+  SurplusService o--> "1" PickupStrategy : strategy_
