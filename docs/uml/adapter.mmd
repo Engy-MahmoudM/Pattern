@@ -1,0 +1,39 @@
+%% Adapter (Tier 2): one send() for three services with different method names.
+classDiagram
+  class NotificationChannel {
+    <<abstract Target>>
+    +send(contact, message)
+  }
+  class SmsChannel {
+    <<Adapter>>
+  }
+  class WhatsAppChannel {
+    <<Adapter>>
+  }
+  class EmailChannel {
+    <<Adapter>>
+  }
+  class FakeSmsApi {
+    <<Adaptee>>
+    +sendSms(phoneNumber, text)
+  }
+  class FakeWhatsAppApi {
+    <<Adaptee>>
+    +postMessage(chatId, body)
+  }
+  class FakeEmailApi {
+    <<Adaptee>>
+    +deliver(toAddress, subject, body)
+  }
+  class Receiver {
+    <<Client of the Target>>
+    -channel_ shared_ptr~NotificationChannel~
+    +update(event, post)
+  }
+  NotificationChannel <|-- SmsChannel
+  NotificationChannel <|-- WhatsAppChannel
+  NotificationChannel <|-- EmailChannel
+  SmsChannel --> FakeSmsApi
+  WhatsAppChannel --> FakeWhatsAppApi
+  EmailChannel --> FakeEmailApi
+  Receiver o--> "0..1" NotificationChannel : channel_

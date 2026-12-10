@@ -15,6 +15,9 @@ class PostRepository;
 class PostBoard;
 class PickupStrategy;
 class CommandHistory;
+class FakeSmsApi;
+class FakeWhatsAppApi;
+class FakeEmailApi;
 
 // Result of postFood. A safety rejection is a normal result (ok = false), not an exception.
 struct PostResult {
@@ -82,6 +85,8 @@ public:
     void addOption(int postId, const std::string& optionName);
     // Tier 2 (Command): undoes the newest resolve or cancel.
     void undo();
+    // Tier 2 (Adapter): SMS, WHATSAPP or EMAIL for one receiver's alerts.
+    void setChannel(int receiverId, const std::string& channelName);
 
     // Read-only getters (defined in surplus_service_queries.cpp).
     std::vector<PostSummary> listPosts(const PostFilter& filter) const;
@@ -111,6 +116,9 @@ private:
     std::shared_ptr<PickupStrategy> strategy_;
     std::shared_ptr<PickupStrategy> urgentStrategy_;   // F13: always ClosestFirst
     std::shared_ptr<CommandHistory> history_;          // Tier 2: resolve/cancel for undo
+    std::shared_ptr<FakeSmsApi> smsApi_;               // Tier 2: the fake services behind
+    std::shared_ptr<FakeWhatsAppApi> whatsAppApi_;     // the channel adapters
+    std::shared_ptr<FakeEmailApi> emailApi_;
     std::vector<std::shared_ptr<Donor>> donors_;
     std::vector<std::shared_ptr<Receiver>> receivers_;
     int nextUserId_;

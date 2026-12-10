@@ -544,3 +544,48 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   The first run had 1 FAIL: my test expected an older resolve on the stack, but it had already been undone and removed earlier in the test. I fixed the test's expectation; the code was right. `ctest`: 11/11 passed, 0 warnings. A GUI smoke run did resolve, then cancel, then Undo, and the Board showed Reserved again.
 - **Likely discussion question:** *What happens if you press Undo after the post was picked up?* The newest command is the resolve, and its `undo()` calls `post.undoResolve()`. `PickedUpState` does not override that action, so the base `PostState` throws `InvalidActionError("Cannot undo resolve: post is PickedUp")`, which the GUI shows in a message box (tested in `test_command`).
+
+### Step 16c: Adapter (Tier 2), demo step 9 and Tier 2 UML
+- **What was built:**
+  - `core/patterns/adapter/fake_services.h/.cpp`: `FakeSmsApi::sendSms`, `FakeWhatsAppApi::postMessage`, `FakeEmailApi::deliver`. They only store messages in a vector, with no printing or network.
+  - `core/patterns/adapter/notification_channel.h`: `NotificationChannel` (abstract) with `send(contact, message)`.
+  - `core/patterns/adapter/channels.h/.cpp`: `SmsChannel`, `WhatsAppChannel`, `EmailChannel`.
+  - `core/models/users.h/.cpp`: `Receiver` holds an optional `channel_`. `update` writes to the inbox, then calls `channel_->send(...)`.
+  - `core/patterns/facade/surplus_service.*`: owns the three fake services, adds `setChannel(receiverId, name)`, and the summary counts `sentBySms`, `sentByWhatsApp` and `sentByEmail`.
+  - `core/protocol/command_router.cpp`: `SET_CHANNEL|receiverId|SMS or WHATSAPP or EMAIL`.
+  - `gui/tabs/receiver_tab.py`: an **Alert channel** dropdown and a **Set channel** button.
+  - `core/apps/demo_main.cpp`: demo step 9. The bakery posts, the food bank wins, delivery is added, the food bank cancels, and Undo gives the post back.
+  - `docs/uml/decorator.mmd`, `command.mmd`, `adapter.mmd`.
+  - `tests/test_adapter.cpp`: 9 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Target (abstract) | `NotificationChannel` | `core/patterns/adapter/notification_channel.h` |
+  | Adapters | `SmsChannel`, `WhatsAppChannel`, `EmailChannel` | `core/patterns/adapter/channels.h` |
+  | Adaptees | `FakeSmsApi`, `FakeWhatsAppApi`, `FakeEmailApi` | `core/patterns/adapter/fake_services.h` |
+  | Client | `Receiver::update` | `core/models/users.cpp` |
+- **Design problem it solves:** the baseline wrote `std::cout << "SMS sent to ..."` inside `claim`, so adding WhatsApp meant editing every action (CR2). Now `Receiver` calls one method, `send(contact, message)`, and the adapter translates it for whichever service is behind it, each with its own method name and arguments.
+- **How it works:**
+  ```cpp
+  void EmailChannel::send(const std::string& contact, const std::string& message) {
+      // E-mail needs a subject, which the other services do not; the adapter supplies it.
+      api_->deliver(contact, "SecondServing alert", message);
+  }
+  ```
+- **Low coupling / high cohesion:** `users.h` only forward-declares `NotificationChannel`, and `users.cpp` includes only the abstract `notification_channel.h`, never a concrete adapter or service. This is the same "abstract classes only" rule that section 8 gives for models -> observer. `PostBoard` did not change at all.
+- **Assumptions:**
+  - The contact passed to `send` is the receiver's name, because the project stores no phone numbers or e-mail addresses (no personal data).
+  - Without a channel, alerts go to the inbox only.
+  - The channel is shown to the user through the summary counters, because the protocol's line formats are fixed.
+- **Open-closed proof:** CR2 "add a WhatsApp alert" was exactly this: one adapter class plus one `else if` in `SurplusService::setChannel`. `Receiver` and `PostBoard` did not change. The test proves it: switching Sara from SMS to WhatsApp needed only `setChannel`.
+- **Test result:** `test_adapter` passed 9 checks with 0 failures:
+  - The e-mail adapter adds the subject.
+  - With no channel, alerts go to the inbox only.
+  - The SMS adapter forwards the alert to the receiver, and the inbox still gets it.
+  - After switching to WhatsApp, alerts go to WhatsApp only.
+  - Through the protocol: `SET_CHANNEL` works, the summary counts the e-mail, and an unknown channel or a donor id is refused.
+
+  `ctest`: 12/12 passed, 0 warnings. The GUI checklist script still passes 14/14. A GUI smoke run that set Sara to WHATSAPP and posted matching food showed `sentByWhatsApp = 1`. `demo.exe` step 9 printed the history, ending in "Undo: cancel reversed, reserved for Maadi Food Bank again".
+- **Known deviation:** `demo_main.cpp` is now 188 lines, above the "about 150" guideline, because it follows all 10 demo steps of section 16. Each function is still under about 25 lines.
+- **Likely discussion question:** *How would you add WhatsApp alerts (CR2)?* Write one adapter that turns `send(contact, message)` into the WhatsApp service's own call, and add one line where channels are chosen. `Receiver`, `PostBoard` and every action stay the same, because they only know `NotificationChannel`.

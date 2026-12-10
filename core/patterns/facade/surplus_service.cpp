@@ -1,6 +1,8 @@
 #include "patterns/facade/surplus_service.h"
 #include "common/errors.h"
 #include "models/food_post.h"
+#include "patterns/adapter/channels.h"
+#include "patterns/adapter/fake_services.h"
 #include "patterns/chain/validators.h"
 #include "patterns/command/claim_commands.h"
 #include "patterns/command/command_history.h"
@@ -19,6 +21,9 @@ SurplusService::SurplusService()
       strategy_(std::make_shared<FirstComeFirstServed>()),
       urgentStrategy_(std::make_shared<ClosestFirst>()),
       history_(std::make_shared<CommandHistory>()),
+      smsApi_(std::make_shared<FakeSmsApi>()),
+      whatsAppApi_(std::make_shared<FakeWhatsAppApi>()),
+      emailApi_(std::make_shared<FakeEmailApi>()),
       nextUserId_(1),
       nextPostId_(1) {}
 
@@ -152,4 +157,18 @@ void SurplusService::addOption(int postId, const std::string& optionName) {
     }
     post->addHistory("Pickup: " + post->pickupService()->describe() + " (" +
                      std::to_string(post->pickupService()->effortPoints()) + " effort points)");
+}
+
+// Adapter: the receiver only ever sees NotificationChannel; the adapter picks the service.
+void SurplusService::setChannel(int receiverId, const std::string& channelName) {
+    std::shared_ptr<Receiver> receiver = findReceiver(receiverId);
+    if (channelName == "SMS") {
+        receiver->setChannel(std::make_shared<SmsChannel>(smsApi_));
+    } else if (channelName == "WHATSAPP") {
+        receiver->setChannel(std::make_shared<WhatsAppChannel>(whatsAppApi_));
+    } else if (channelName == "EMAIL") {
+        receiver->setChannel(std::make_shared<EmailChannel>(emailApi_));
+    } else {
+        throw ValidationError("Unknown channel: " + channelName);
+    }
 }

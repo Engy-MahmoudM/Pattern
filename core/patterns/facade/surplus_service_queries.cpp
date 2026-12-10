@@ -4,6 +4,7 @@
 #include "patterns/facade/surplus_service.h"
 #include "common/errors.h"
 #include "models/food_post.h"
+#include "patterns/adapter/fake_services.h"
 #include "patterns/strategy/pickup_strategy.h"
 #include "repository/post_repository.h"
 
@@ -120,6 +121,9 @@ std::vector<SummaryStat> SurplusService::getSummary() const {
     stats.push_back(SummaryStat{"pickedUp", pickedUp});
     stats.push_back(SummaryStat{"expired", expired});
     stats.push_back(SummaryStat{"mealsSaved", mealsSaved});
+    stats.push_back(SummaryStat{"sentBySms", static_cast<int>(smsApi_->sent().size())});
+    stats.push_back(SummaryStat{"sentByWhatsApp", static_cast<int>(whatsAppApi_->sent().size())});
+    stats.push_back(SummaryStat{"sentByEmail", static_cast<int>(emailApi_->sent().size())});
     addDonorStats(stats);
     return stats;
 }

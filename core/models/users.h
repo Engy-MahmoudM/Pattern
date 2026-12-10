@@ -1,7 +1,10 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
 #include "patterns/observer/observer.h"
+
+class NotificationChannel;
 
 enum class ReceiverType { CHARITY, INDIVIDUAL };
 
@@ -66,9 +69,12 @@ public:
     // An empty wish list means "anything is fine".
     bool wantsArea(const std::string& area) const;
     bool wantsType(const std::string& postType) const;
+    // Tier 2 (Adapter): where alerts go besides the inbox. Empty = inbox only.
+    void setChannel(const std::shared_ptr<NotificationChannel>& channel) { channel_ = channel; }
 
 private:
     ReceiverType type_;
     std::vector<std::string> wantedAreas_;
     std::vector<std::string> wantedTypes_;
+    std::shared_ptr<NotificationChannel> channel_;
 };

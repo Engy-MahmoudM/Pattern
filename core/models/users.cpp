@@ -1,5 +1,6 @@
 #include "models/users.h"
 #include "models/food_post.h"
+#include "patterns/adapter/notification_channel.h"
 
 std::string receiverTypeName(ReceiverType type) {
     if (type == ReceiverType::CHARITY) {
@@ -79,6 +80,11 @@ void Receiver::update(EventType event, const FoodPost& post) {
     if (post.donor()) {
         from = post.donor()->businessName();
     }
-    addMessage("[" + eventName(event) + "] Post #" + std::to_string(post.id()) + ": " + post.describe() +
-               " from " + from + " in " + post.area());
+    std::string message = "[" + eventName(event) + "] Post #" + std::to_string(post.id()) + ": " +
+                          post.describe() + " from " + from + " in " + post.area();
+    addMessage(message);
+    // Adapter: one call, whatever service is behind the channel (SMS, WhatsApp, e-mail).
+    if (channel_) {
+        channel_->send(name(), message);
+    }
 }

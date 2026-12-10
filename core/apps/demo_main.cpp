@@ -137,13 +137,30 @@ static void demoExpiry(SurplusService& service, const DemoUsers& users, int seco
     }
 }
 
-// Steps 8 and 10 (step 9 is Tier 2): pickup with its history, then the impact summary.
-static void demoPickupAndSummary(SurplusService& service, int first) {
-    heading("8. Pickup confirmed on the first post");
-    service.confirmPickup(first);
-    for (const std::string& line : service.getHistory(first)) {
+static void printHistory(const SurplusService& service, int postId) {
+    for (const std::string& line : service.getHistory(postId)) {
         std::cout << "  " << line << "\n";
     }
+}
+
+// Step 9 (Tier 2): Decorator adds delivery; Command undoes a cancel.
+static void demoTier2(SurplusService& service, const DemoUsers& users) {
+    heading("9. (Tier 2) Add delivery, then undo a cancel");
+    int third = service.postFood(users.bakery, cooked("Spinach pies", 15, 200)).postId;
+    service.requestClaim(third, users.foodBank);
+    service.resolveClaims(third);
+    service.addOption(third, "DELIVERY");
+    service.cancelClaim(third);
+    service.undo();
+    printHistory(service, third);
+}
+
+// Steps 8 and 10: pickup with its history, then the impact summary.
+static void demoPickupAndSummary(SurplusService& service, const DemoUsers& users, int first) {
+    heading("8. Pickup confirmed on the first post");
+    service.confirmPickup(first);
+    printHistory(service, first);
+    demoTier2(service, users);
     heading("10. Impact summary");
     for (const SummaryStat& stat : service.getSummary()) {
         std::cout << "  " << stat.name << ": " << stat.value << "\n";
@@ -156,7 +173,7 @@ static void runDemo(SurplusService& service) {
     int first = demoPosting(service, users);
     int second = demoClaims(service, users, first);
     demoExpiry(service, users, second);
-    demoPickupAndSummary(service, first);
+    demoPickupAndSummary(service, users, first);
 }
 
 int main() {

@@ -17,6 +17,12 @@ class ReceiverTab:
         self.receiver_combo = ttk.Combobox(top, textvariable=self.receiver_choice, state="readonly", width=26)
         self.receiver_combo.pack(side="left", padx=6)
         self.receiver_combo.bind("<<ComboboxSelected>>", self.on_receiver_changed)
+        # Tier 2 (Adapter): send this receiver's alerts through SMS, WhatsApp or e-mail too.
+        ttk.Label(top, text="Alert channel").pack(side="left", padx=(16, 0))
+        self.channel = tk.StringVar(value="SMS")
+        ttk.Combobox(top, textvariable=self.channel, values=["SMS", "WHATSAPP", "EMAIL"], state="readonly",
+                     width=10).pack(side="left", padx=6)
+        ttk.Button(top, text="Set channel", command=self.set_channel).pack(side="left")
 
         ttk.Label(self.frame, text="Live posts").grid(row=1, column=0, sticky="w", pady=(8, 0))
         columns = ("Id", "Title", "Type", "Donor", "Area", "Minutes left", "Urgent")
@@ -41,6 +47,15 @@ class ReceiverTab:
         ok, message = self.app.run_action("REQUEST_CLAIM|" + post_id + "|" + receiver_id)
         if ok:
             messagebox.showinfo("SecondServing", "Claim requested for post #" + post_id)
+
+    def set_channel(self):
+        receiver_id = id_from_choice(self.receiver_choice.get())
+        if receiver_id == "":
+            messagebox.showerror("SecondServing", "Choose a receiver first")
+            return
+        ok, message = self.app.run_action("SET_CHANNEL|" + receiver_id + "|" + self.channel.get())
+        if ok:
+            messagebox.showinfo("SecondServing", "Alerts now also go by " + self.channel.get())
 
     def on_receiver_changed(self, event):
         self.show_inbox()

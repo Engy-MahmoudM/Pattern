@@ -1,0 +1,49 @@
+%% Command (Tier 2): resolve and cancel as objects that can be undone.
+classDiagram
+  class Command {
+    <<abstract Command>>
+    +execute()
+    +undo()
+  }
+  class ResolveClaimsCommand {
+    <<Concrete Command>>
+    -post_
+    -strategy_
+    -board_
+    +winnerId() int
+  }
+  class CancelClaimCommand {
+    <<Concrete Command>>
+    -post_
+    -board_
+    -previousWinner_
+    -previousRequests_
+  }
+  class CommandHistory {
+    <<Invoker>>
+    -done_ vector~shared_ptr~Command~~
+    +run(command)
+    +undoLast()
+  }
+  class FoodPost {
+    <<Receiver: state checks each step>>
+    +resolveClaims(strategy)
+    +cancelClaim()
+    +undoResolve()
+    +undoCancel(winner, requests)
+  }
+  class PostBoard {
+    <<Receiver: alerts>>
+  }
+  class SurplusService {
+    <<Client>>
+    +undo()
+  }
+  Command <|-- ResolveClaimsCommand
+  Command <|-- CancelClaimCommand
+  CommandHistory o--> "*" Command : done_
+  ResolveClaimsCommand --> FoodPost
+  ResolveClaimsCommand --> PostBoard
+  CancelClaimCommand --> FoodPost
+  CancelClaimCommand --> PostBoard
+  SurplusService --> CommandHistory

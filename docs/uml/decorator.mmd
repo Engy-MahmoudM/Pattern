@@ -1,0 +1,34 @@
+%% Decorator (Tier 2): pickup options wrap each other; FoodPost only holds the outer one.
+classDiagram
+  class PickupService {
+    <<abstract Component>>
+    +describe() string
+    +effortPoints() int
+  }
+  class BasicPickup {
+    <<Concrete Component>>
+  }
+  class PickupOption {
+    <<abstract Decorator>>
+    #inner_ shared_ptr~PickupService~
+  }
+  class DeliveryOption {
+    <<Concrete Decorator: +3>>
+  }
+  class RefrigeratedOption {
+    <<Concrete Decorator: +2>>
+  }
+  class FoodPost {
+    -pickupService_ shared_ptr~PickupService~
+  }
+  class SurplusService {
+    <<Client>>
+    +addOption(postId, name)
+  }
+  PickupService <|-- BasicPickup
+  PickupService <|-- PickupOption
+  PickupOption <|-- DeliveryOption
+  PickupOption <|-- RefrigeratedOption
+  PickupOption o--> "1" PickupService : inner_
+  FoodPost o--> "1" PickupService : pickupService_
+  SurplusService ..> PickupOption : wraps
