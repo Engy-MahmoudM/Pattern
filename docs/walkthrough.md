@@ -589,3 +589,28 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   `ctest`: 12/12 passed, 0 warnings. The GUI checklist script still passes 14/14. A GUI smoke run that set Sara to WHATSAPP and posted matching food showed `sentByWhatsApp = 1`. `demo.exe` step 9 printed the history, ending in "Undo: cancel reversed, reserved for Maadi Food Bank again".
 - **Known deviation:** `demo_main.cpp` is now 188 lines, above the "about 150" guideline, because it follows all 10 demo steps of section 16. Each function is still under about 25 lines.
 - **Likely discussion question:** *How would you add WhatsApp alerts (CR2)?* Write one adapter that turns `send(contact, message)` into the WhatsApp service's own call, and add one line where channels are chosen. `Receiver`, `PostBoard` and every action stay the same, because they only know `NotificationChannel`.
+
+### Step 17: Clean-up, README, report material, fresh-clone build
+- **What was built:**
+  - `core/patterns/facade/surplus_service_tier2.cpp`: the Tier 2 Facade methods (`addOption`, `undo`, `setChannel`, channel counters), moved out so each Facade file is near 150 lines.
+  - `README.md`: what the project is, a folder tour, a reading order, exact build, test and run commands (Linux/macOS and Windows/Visual Studio), talking to the server by hand, and the GUI manual checklist.
+  - `docs/change_requests.md`: the CR1-CR5 table. The "before" column has baseline line numbers; the "after" column lists exact files. It also has the open-closed proof table.
+  - `docs/report_draft.md`: a draft of all 10 required report sections, with real class and file names and one post's life.
+  - `docs/contribution_notes.md`: an empty 5-8 sentence slot per member (A, B, C) for the humans to fill.
+  - `docs/screenshots/gui_board.png`, `gui_receiver.png`, `gui_time.png`: real screenshots of the running GUI.
+- **Pattern roles:** no change; see the full table in `docs/report_draft.md` section 5.
+- **Design problem it solves:** the team must be able to build, run and explain the project without help, on another machine.
+- **How it works:** a style audit was run over all C++ code.
+  - No `auto`, lambdas, `new`/`delete`, `dynamic_cast`, templates, macros or `std::function`.
+  - No `?:` in C++.
+  - Every class has a role comment.
+  - Files over 150 lines were checked, and functions over about 25 lines.
+- **Low coupling / high cohesion:** include check, repeated. `core/protocol/` and `core/apps/` include no factory, chain, state, observer, strategy or Tier 2 header.
+- **Known deviations:**
+  - `demo_main.cpp` is 188 lines and `surplus_service_queries.cpp` is 154 lines, a little over "about 150".
+  - Test `main()` functions are longer than 25 lines because they are lists of checks.
+  - `food_post.cpp` includes the concrete `states.h`; it needs `DraftState` to start every post. This has been the case since step 5.
+  - The Facade and the router are split over more files than spec section 8 lists.
+- **Open-closed proof:** collected in `docs/change_requests.md`.
+- **Test result:** a fresh `git clone` of the repo into an empty folder, then `cmake -S . -B build` and `cmake --build build --config Debug`, gave 0 warnings. `ctest` passed 12/12, `demo.exe` ran the full flow, and the GUI checklist script passed 14/14 against that clone's own server. This was on the same machine; a check on a second machine is still needed for the Definition of Done.
+- **Likely discussion question:** *Why `std::shared_ptr` and not raw pointers?* Posts, users and strategies are shared by several owners (the repository, the board, claim requests, commands). `shared_ptr` deletes each object exactly once, when the last owner lets go, so there are no leaks and no double deletes, and nobody has to write `delete`.
