@@ -86,3 +86,28 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Test result:** `test_models`: 10 PASS, 0 FAIL. `ctest`: 1/1 passed. 0 warnings.
 - **Incident:** the first build of this step crashed the MSVC linker (`LNK1000`). The real cause was that drive C: was full (about 2 MB free). The project was cloned to `D:\savr` with full history and all work continues there; compiler temp files also go to D:. No code change was needed.
 - **Likely discussion question:** *Factory: where is the only if/else on type?* After step 4 it is only inside `PostFactory::createPost`; every other "it depends on the type" question is answered by the post subclass through a virtual method.
+
+### Step 4: Factory
+- **What was built:**
+  - `core/patterns/factory/post_factory.h/.cpp`: `PostFactory::createPost(id, donor, data, now)`.
+  - `tests/test_factory.cpp`: 15 checks (4 types x 3 checks, produce allergen rule, describe, unknown type).
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Creator | `PostFactory` | `core/patterns/factory/post_factory.h` |
+  | Product (abstract) | `FoodPost` | `core/models/food_post.h` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h/.cpp` |
+- **Design problem it solves:** the baseline checked the `postType` string in six places. Adding "produce" meant finding and editing all six. Now the string is looked at exactly once, when the object is created.
+- **How it works:** the caller passes a `PostData` with `postType = "bakery"`; the factory turns the string into the right class, and from then on nobody needs the string again:
+  ```cpp
+  if (data.postType == "bakery") {
+      return std::make_shared<BakeryItem>(id, donor, data, now);
+  }
+  ...
+  throw ValidationError("Unknown post type: " + data.postType);
+  ```
+- **Low coupling / high cohesion:** `post_factory.h` only forward-declares `FoodPost`, `Donor` and `PostData`; callers get back a `shared_ptr<FoodPost>` (the abstract type), never a concrete class.
+- **Open-closed proof:** to add a "frozen" type: one new subclass `FrozenFood` (new code) + one `if (data.postType == "frozen")` branch in `createPost`. No other file changes: the validators, the facade and the GUI keep working because they only call virtual methods.
+- **Test result:** `test_factory`: 15 PASS, 0 FAIL. `ctest`: 2/2 passed. 0 warnings.
+- **Likely discussion question:** *Where is the only if/else on type?* In `PostFactory::createPost`. Everything else (shelf life, unit, allergen rule, text) is a virtual method answered by the product subclass.
