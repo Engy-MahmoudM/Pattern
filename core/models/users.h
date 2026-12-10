@@ -3,14 +3,16 @@
 #include <string>
 #include <vector>
 
+#include "patterns/observer/observer.h"
+
 // Identifies whether a receiver is a charity organization or an individual.
 enum class ReceiverType {
     CHARITY,
     INDIVIDUAL
 };
 
-// Domain Model (abstract): shared identity and location fields for all users.
-class User {
+// Domain Model (abstract) and Observer: shared user fields and event hook.
+class User : public Observer {
 public:
     User(int userId,
          const std::string& userName,
@@ -28,7 +30,7 @@ public:
     int y;
 };
 
-// Domain Model: food donor (restaurant, bakery, hotel, or supermarket).
+// Concrete Observer and Donor: notified when its own post is reserved, picked up, or expires.
 class Donor : public User {
 public:
     Donor(int userId,
@@ -40,13 +42,15 @@ public:
           bool isVerified);
 
     std::string roleName() const override;
+    bool wants(EventType event, const FoodPost& post) const override;
+    void update(EventType event, const FoodPost& post) override;
 
     std::string businessName;
     bool verified;
     std::vector<std::string> inbox;
 };
 
-// Domain Model: surplus food receiver subscribing by area and food type.
+// Concrete Observer and Receiver: notified of matching live, urgent, or cancelled posts.
 class Receiver : public User {
 public:
     Receiver(int userId,
@@ -59,6 +63,8 @@ public:
              const std::vector<std::string>& types);
 
     std::string roleName() const override;
+    bool wants(EventType event, const FoodPost& post) const override;
+    void update(EventType event, const FoodPost& post) override;
 
     ReceiverType type;
     std::vector<std::string> wantedAreas;

@@ -153,3 +153,29 @@
 - **Open-closed proof:** Adding a new safety rule (CR3, e.g. `PhotoCheck`) needs only a new `Validator` subclass and one `addToEnd(...)` call in `buildDefaultChain()` (or on an existing chain) without editing any existing validator.
 - **Test result:** Built with 0 warnings; `ctest` passed 4/4 (`models`, `factory`, `state`, `chain` with 7 checks).
 - **Likely discussion question:** *What if two handlers could reject the same post?* The first handler in the chain wins and stops forwarding, returning its clear rejection reason right away.
+
+### Step 7: Observer pattern (`PostBoard` and `Observer`)
+- **What was built:**
+  - `core/patterns/observer/observer.h` — abstract `Observer` with `wants(EventType, const FoodPost&)` and `update(EventType, const FoodPost&)`.
+  - `core/patterns/observer/post_board.h`, `core/patterns/observer/post_board.cpp` — `PostBoard` subject managing subscriptions and publishing events.
+  - `core/models/users.h`, `core/models/users.cpp` — `User` inherits `Observer`; `Donor` and `Receiver` implement `wants` and `update`.
+  - `tests/test_observer.cpp`, `CMakeLists.txt` — tests area/type filtering, `PostUrgent` area bypass, donor alerts, unsubscribe, and a test-only `CountingObserver` (`observer` test).
+- **Pattern roles:**
+  | Role | Class | File |
+  | --- | --- | --- |
+  | Subject | `PostBoard` | `core/patterns/observer/post_board.h`, `core/patterns/observer/post_board.cpp` |
+  | Observer (abstract) | `Observer` | `core/patterns/observer/observer.h` |
+  | Concrete Observers | `Receiver`, `Donor` | `core/models/users.h`, `core/models/users.cpp` |
+- **Design problem it solves:** In `messy_version.cpp`, `publish`, `claim`, and `cancel` had hard-coded `std::cout << "SMS sent to ..."` lines. Adding a new listener meant modifying the core lifecycle code.
+- **How it works:** `PostBoard` stores a list of `std::shared_ptr<Observer>` and loops over them on `publishEvent`, calling `update` only when `wants` returns `true`. Filtering lives inside each observer's `wants`:
+  ```cpp
+  for (std::size_t i = 0; i < observers_.size(); ++i) {
+      if (observers_[i]->wants(event, post)) {
+          observers_[i]->update(event, post);
+      }
+  }
+  ```
+- **Low coupling / high cohesion:** `PostBoard` never includes `users.h` or inspects `Receiver`/`Donor` fields; `users.h` only includes the abstract `observer.h`, and nothing in `core/patterns/observer/` prints.
+- **Open-closed proof:** Adding a new listener (e.g., an analytics logger or `CountingObserver`) requires only a new `Observer` subclass and one `board.subscribe(...)` call with zero edits to `PostBoard`.
+- **Test result:** Built with 0 warnings; `ctest` passed 5/5 (`models`, `factory`, `state`, `chain`, `observer` with 5 checks).
+- **Likely discussion question:** *Who is the Subject and who are the Observers?* `PostBoard` is the Subject (`subscribe`, `unsubscribe`, `publishEvent`), and `Receiver` and `Donor` (via `User : public Observer`) are the Concrete Observers.
