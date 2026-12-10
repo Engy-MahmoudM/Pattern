@@ -143,3 +143,29 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** CR5 "On Hold": add `OnHoldState` (new class) and one override in the state that leads to it (e.g. a `hold()` action in `LiveState`). No if/else elsewhere changes, because other states already refuse unknown actions by default.
 - **Test result:** `test_state`: 19 PASS, 0 FAIL (all 8 table rows + 9 illegal-action/edge checks + history). `ctest`: 3/3 passed. 0 warnings.
 - **Likely discussion question:** *What happens if you cancel an expired post?* `ExpiredState` does not override `cancelClaim`, so the base class throws `InvalidActionError("Cannot cancel claim: post is Expired")`; the protocol turns it into `ERROR|Cannot cancel claim: post is Expired`.
+
+### Step 6: Chain of Responsibility
+- **What was built:**
+  - `core/patterns/chain/validator.h`: `ValidationResult {ok, reason}` and the abstract `Validator` (`setNext`, `addToEnd`, `check`, protected `checkOwnRule`).
+  - `core/patterns/chain/validators.h/.cpp`: five handlers + `buildDefaultChain()`.
+  - `tests/test_chain.cpp`: 12 checks.
+- **Pattern roles:**
+
+  | Role | Class | File |
+  |---|---|---|
+  | Handler (abstract) | `Validator` | `core/patterns/chain/validator.h` |
+  | Concrete Handlers | `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, `AllergenCheck` | `core/patterns/chain/validators.h/.cpp` |
+  | Client | `SurplusService` (step 9) calls `chain->check(post, now)` | `core/patterns/facade/surplus_service.cpp` |
+- **Design problem it solves:** the baseline had one ~40-line `validate()` with nested if/else. Adding a rule meant editing it and risking the other rules. Now each rule is a small class, and the chain is assembled in one function.
+- **How it works:** `check()` runs this handler's own rule; on failure it stops and returns the reason, otherwise it passes the post to `next_`:
+  ```cpp
+  ValidationResult mine = checkOwnRule(post, now);
+  if (!mine.ok) { return mine; }                 // first failure wins
+  if (next_) { return next_->check(post, now); }
+  return ValidationResult{true, ""};
+  ```
+  `ShelfLifeCheck` and `AllergenCheck` ask the post (`maxShelfMinutes()`, `needsAllergenList()`), so no handler branches on the food type.
+- **Low coupling / high cohesion:** each handler knows one rule and nothing about the other handlers; it only knows "there may be a next one". `addToEnd` walks the chain with a non-owning raw pointer (ownership stays with `shared_ptr`).
+- **Open-closed proof:** CR3 "new safety rule": the test defines `PhotoCheck` and calls `extended->addToEnd(std::make_shared<PhotoCheck>())`; no existing validator changed. In production code the same is one new class + one `addToEnd` line in `buildDefaultChain()`.
+- **Test result:** `test_chain`: 12 PASS, 0 FAIL (valid post, one failure per handler incl. both quantity limits and both expiry cases, produce without allergens, first-failure-wins, PhotoCheck). `ctest`: 4/4 passed. 0 warnings.
+- **Likely discussion question:** *What if two handlers could reject the same post?* The first one in the chain wins, because `check()` returns as soon as a rule fails (tested: unverified donor + quantity 0 gives "Donor is not verified").
