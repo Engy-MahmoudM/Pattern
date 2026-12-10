@@ -263,3 +263,17 @@
 - **Open-closed proof:** All six Tier 1 patterns are independently extensible and documented in `docs/uml/`.
 - **Test result:** Built with 0 warnings; `ctest` passed 8/8 (`models`, `factory`, `state`, `chain`, `observer`, `strategy`, `facade`, `protocol`), and `build\demo.exe` completed steps 1–8 and 10 cleanly.
 - **Likely discussion question:** *Why do we verify Tier 1 and `demo.exe` before starting the GUI?* Because the graded design patterns live entirely in the C++ core; proving them green first guarantees the architecture works even before any UI code exists.
+
+### Step 12: GUI Part 1 (`backend_client.py`, `main.py`, `Users` and `Board` tabs)
+- **What was built:**
+  - `gui/backend_client.py` — `BackendClient` starting `server` via `subprocess.Popen` and reading lines until `END`.
+  - `gui/main.py` — `SecondServingApp` window with `ttk.Notebook`, `refresh_all()`, and clean `on_close()` sending `QUIT`.
+  - `gui/tabs/__init__.py`, `gui/tabs/users_tab.py` — `UsersTab` with Donor/Receiver forms, **Load demo data**, and `LIST_USERS` table.
+  - `gui/tabs/board_tab.py` — `BoardTab` with state/area/type filters, color-tagged posts `Treeview` (`Live` green, `Reserved` orange, `PickedUp` blue, `Expired` gray), Resolve/Cancel/Pickup buttons, and post history box.
+- **Pattern roles:** External presentation client (`PythonTkinterGUI`) talking exclusively to `CommandRouter` (`server.exe`) over stdin/stdout text lines.
+- **Design problem it solves:** Gives users a desktop UI without embedding any business logic, state rules, or C++ classes in Python.
+- **How it works:** Every action sends one `|`-delimited line via `BackendClient.send`, displays any `ERROR|` with `messagebox.showerror`, and otherwise calls `refresh_all()` so every tab stays synchronized with the C++ backend.
+- **Low coupling / high cohesion:** Python checks only empty fields and integer parsing (`"must be a number"`). All validation, state transitions, and alerts happen inside the C++ core.
+- **Open-closed proof:** The GUI can be replaced or extended tab-by-tab without editing `core/` because it depends only on the text protocol.
+- **Test result:** C++ build has 0 warnings, `ctest` passed 8/8; Python Tkinter launch check opened `SecondServingApp`, started `build/server.exe`, ran **Load demo data** (`Users rows: 6`), and exited cleanly (`GUI part 1 OK`).
+- **Likely discussion question:** *Why does the GUI contain no business rules or threads?* Putting business rules only in C++ keeps the GUI decoupled and testable, and avoiding threads works because every C++ command responds in milliseconds over a synchronous pipe.
