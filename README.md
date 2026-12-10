@@ -1,5 +1,7 @@
 # SecondServing
 
+Repository: https://github.com/Engy-MahmoudM/Pattern
+
 Surplus food sharing system for the Software Design Patterns course.
 Donors post surplus food, a safety chain checks each post, matching receivers are alerted, a fair
 pickup rule picks who gets the food, and every post is tracked until it is picked up or expires.

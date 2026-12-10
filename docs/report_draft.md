@@ -1,7 +1,7 @@
 # SecondServing: Design Patterns Project Report (DRAFT)
 
 > Draft for the team to edit into the final `docs/report.pdf`. Every class and file name below is real.
-> Replace the bracketed `[...]` parts (team names, GitHub link). Per-step details are in
+> Replace the bracketed `[...]` parts (team names, conclusion). Per-step details are in
 > `docs/walkthrough.md`; the change-request table is in `docs/change_requests.md`.
 
 ## 1. Problem Description
@@ -122,7 +122,7 @@ rendered yet; check each one once.)*
 
 ## 7. Implementation (GitHub Link)
 
-Repository: **[GitHub link here]**. Folder tour and exact build commands: `README.md`.
+Repository: **https://github.com/Engy-MahmoudM/Pattern**. Folder tour and exact build commands: `README.md`.
 
 - **C++17 core:** standard library only, CMake, `/W4` on MSVC (`-Wall -Wextra` elsewhere), 0 warnings.
 - **Tests:** 12 test programs, one per pattern plus models, protocol, urgency and the three Tier 2 patterns. All pass under `ctest`.
