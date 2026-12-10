@@ -50,3 +50,30 @@
 - **Open-closed proof:** Not applicable (this baseline fails the open-closed test; CR1–CR5 in `docs/change_requests.md` will measure its modification cost).
 - **Test result:** Built `messy_version.exe` and `secondserving_core.lib` with 0 warnings; `ctest` ran 0 tests; `build\messy_version.exe` printed rejection, publish, claim, cancel, re-claim, and pickup.
 - **Likely discussion question:** *Why build `messy_version.cpp` first?* Having a working messy version makes the benefit of every design pattern concrete and measurable when filling out the CR1–CR5 change-request table.
+
+### Step 3: Domain models and `PostRepository`
+- **What was built:**
+  - `core/models/users.h`, `core/models/users.cpp` — `User`, `Donor`, `Receiver`, and `ReceiverType` (`CHARITY`, `INDIVIDUAL`).
+  - `core/models/post_data.h` — `PostData` input struct for creating posts.
+  - `core/models/claim_request.h` — `ClaimRequest` struct holding a receiver pointer and timestamp.
+  - `core/models/food_post.h`, `core/models/food_post.cpp` — abstract `FoodPost` plus `CookedMeal`, `BakeryItem`, `PackagedFood`, and `Produce` subclasses.
+  - `core/repository/post_repository.h`, `core/repository/post_repository.cpp` — `PostRepository` storing posts in memory and supporting filtered queries.
+  - `tests/test_models.cpp`, `CMakeLists.txt` — unit tests for models and repository (`models` test).
+- **Pattern roles:**
+  | Role | Class / Struct | File |
+  | --- | --- | --- |
+  | Abstract Product / Context | `FoodPost` | `core/models/food_post.h`, `core/models/food_post.cpp` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h`, `core/models/food_post.cpp` |
+  | Repository | `PostRepository` | `core/repository/post_repository.h`, `core/repository/post_repository.cpp` |
+  | Domain Entities & DTO | `User`, `Donor`, `Receiver`, `PostData`, `ClaimRequest` | `core/models/users.h`, `core/models/post_data.h`, `core/models/claim_request.h` |
+- **Design problem it solves:** Replaces the monolithic `MessyFoodPost` data bag and string `postType` checks with dedicated domain types and a separate storage class (`PostRepository`) that only stores and finds posts.
+- **How it works:** `FoodPost` holds shared fields (`title`, `quantity`, `expiresAt`, `allergens`, `requests`, `claimedBy`, `history`) and declares pure virtual `postType()`, `maxShelfMinutes()`, and `describe()`. `PostRepository` stores `std::shared_ptr<FoodPost>` values and filters them by state, area, and type:
+  ```cpp
+  if (!stateFilter.empty() && post->stateName() != stateFilter) {
+      continue;
+  }
+  ```
+- **Low coupling / high cohesion:** `PostRepository` only stores and searches posts; it never validates, sends alerts, or picks claim winners. `food_post.h` forward-declares `Donor`, `Receiver`, and `PostState` instead of including their headers.
+- **Open-closed proof:** Not applicable to Step 3 (patterns start in Step 4).
+- **Test result:** Built with 0 warnings; `ctest` passed 1/1 (`models` with 7 checks).
+- **Likely discussion question:** *What is `FoodPost`'s single responsibility?* `FoodPost` only holds post data and delegates lifecycle behavior to its `PostState`; it never validates, alerts observers, or chooses claim winners.
