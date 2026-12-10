@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from backend_client import split_fields
-from tabs.form_helpers import add_combo, add_entry, id_from_choice, required_number, required_text
+from tabs.form_helpers import APP_NAME, add_combo, add_entry, id_from_choice, required_number, required_text
 
 FOOD_TYPES = ["cooked", "bakery", "packaged", "produce"]
 
@@ -33,7 +33,7 @@ class DonorTab:
     def post_food(self):
         donor_id = id_from_choice(self.donor_choice.get())
         if donor_id == "":
-            messagebox.showerror("SecondServing", "Choose a donor first")
+            messagebox.showerror(APP_NAME, "Choose a donor first")
             return
         title = required_text(self.title, "Title")
         quantity = required_number(self.quantity, "Quantity")
@@ -46,7 +46,7 @@ class DonorTab:
                                  self.unit.get().strip(), minutes, allergens, fridge])
         ok, post_id = self.app.run_action(command_line)
         if ok:
-            messagebox.showinfo("SecondServing", "Food posted as post #" + post_id)
+            messagebox.showinfo(APP_NAME, "Food posted as post #" + post_id)
 
     def refresh(self):
         """Reloads the donor dropdown, keeping the current choice if it still exists."""

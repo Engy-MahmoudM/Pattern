@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from backend_client import split_fields
-from tabs.form_helpers import add_combo, add_entry, clear_table, make_table
+from tabs.form_helpers import APP_NAME, add_combo, add_entry, clear_table, make_table
 
 STATES = ["", "Live", "Reserved", "PickedUp", "Expired"]
 FOOD_TYPES = ["", "cooked", "bakery", "packaged", "produce"]
@@ -55,7 +55,7 @@ class BoardTab:
     def selected_id(self):
         """The id of the selected post, or "" (after a message) when nothing is selected."""
         if self.selected_post_id == "":
-            messagebox.showerror("SecondServing", "Select a post first")
+            messagebox.showerror(APP_NAME, "Select a post first")
         return self.selected_post_id
 
     def resolve_claims(self):
@@ -64,7 +64,7 @@ class BoardTab:
             return
         ok, winner_id = self.app.run_action("RESOLVE_CLAIMS|" + post_id)
         if ok:
-            messagebox.showinfo("SecondServing", "Post #" + post_id + " reserved for receiver #" + winner_id)
+            messagebox.showinfo(APP_NAME, "Post #" + post_id + " reserved for receiver #" + winner_id)
 
     def cancel_claim(self):
         post_id = self.selected_id()
@@ -85,7 +85,7 @@ class BoardTab:
         if post_id == "":
             return
         if not self.delivery.get() and not self.refrigerated.get():
-            messagebox.showerror("SecondServing", "Tick Delivery and/or Refrigerated first")
+            messagebox.showerror(APP_NAME, "Tick Delivery and/or Refrigerated first")
             return
         if self.delivery.get():
             ok, message = self.app.run_action("ADD_OPTION|" + post_id + "|DELIVERY")
@@ -117,7 +117,7 @@ class BoardTab:
                                  self.type_filter.get()])
         ok, message, data_lines = self.app.send(command_line)
         if not ok:
-            messagebox.showerror("SecondServing", message)
+            messagebox.showerror(APP_NAME, message)
             return
         for line in data_lines:
             fields = split_fields(line)

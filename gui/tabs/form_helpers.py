@@ -3,6 +3,9 @@ is allowed to make ("field is empty" and "must be a number")."""
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+# The name shown in the window title and on every message box. Change it here only.
+APP_NAME = "Savr"
+
 
 def add_entry(parent, label_text, row, default=""):
     """Adds a label and a text box on one grid row. Returns the StringVar behind the box."""
@@ -25,7 +28,7 @@ def required_text(variable, field_name):
     """Returns the trimmed text, or None (after showing an error) when it is empty."""
     text = variable.get().strip()
     if text == "":
-        messagebox.showerror("SecondServing", field_name + " is empty")
+        messagebox.showerror(APP_NAME, field_name + " is empty")
         return None
     return text
 
@@ -39,7 +42,7 @@ def required_number(variable, field_name):
     if digits.startswith("-"):
         digits = digits[1:]
     if not digits.isdigit():
-        messagebox.showerror("SecondServing", field_name + " must be a number")
+        messagebox.showerror(APP_NAME, field_name + " must be a number")
         return None
     return text
 

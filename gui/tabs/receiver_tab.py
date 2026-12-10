@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from backend_client import split_fields
-from tabs.form_helpers import clear_table, id_from_choice, make_table
+from tabs.form_helpers import APP_NAME, clear_table, id_from_choice, make_table
 
 
 class ReceiverTab:
@@ -41,21 +41,21 @@ class ReceiverTab:
         receiver_id = id_from_choice(self.receiver_choice.get())
         selection = self.posts.selection()
         if receiver_id == "" or len(selection) == 0:
-            messagebox.showerror("SecondServing", "Choose a receiver and select a Live post first")
+            messagebox.showerror(APP_NAME, "Choose a receiver and select a Live post first")
             return
         post_id = self.posts.item(selection[0], "values")[0]
         ok, message = self.app.run_action("REQUEST_CLAIM|" + post_id + "|" + receiver_id)
         if ok:
-            messagebox.showinfo("SecondServing", "Claim requested for post #" + post_id)
+            messagebox.showinfo(APP_NAME, "Claim requested for post #" + post_id)
 
     def set_channel(self):
         receiver_id = id_from_choice(self.receiver_choice.get())
         if receiver_id == "":
-            messagebox.showerror("SecondServing", "Choose a receiver first")
+            messagebox.showerror(APP_NAME, "Choose a receiver first")
             return
         ok, message = self.app.run_action("SET_CHANNEL|" + receiver_id + "|" + self.channel.get())
         if ok:
-            messagebox.showinfo("SecondServing", "Alerts now also go by " + self.channel.get())
+            messagebox.showinfo(APP_NAME, "Alerts now also go by " + self.channel.get())
 
     def on_receiver_changed(self, event):
         self.show_inbox()

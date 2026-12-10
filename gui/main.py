@@ -1,4 +1,4 @@
-"""SecondServing desktop GUI (Python + Tkinter).
+"""Savr desktop GUI (Python + Tkinter) for the SecondServing core.
 
 Usage:  python gui/main.py [path-to-server]
 The GUI only draws screens and sends commands; every rule lives in the C++ core.
@@ -14,6 +14,7 @@ from tabs.donor_tab import DonorTab
 from tabs.receiver_tab import ReceiverTab
 from tabs.time_tab import TimeTab
 from tabs.users_tab import UsersTab
+from tabs.form_helpers import APP_NAME
 
 # The one place where the default server path is written.
 if os.name == "nt":
@@ -28,7 +29,7 @@ class App:
     def __init__(self, root, server_path):
         self.root = root
         self.client = BackendClient(server_path)
-        root.title("SecondServing")
+        root.title(APP_NAME)
         root.geometry("980x620")
         notebook = ttk.Notebook(root)
         notebook.pack(fill="both", expand=True)
@@ -56,7 +57,7 @@ class App:
         """
         ok, message, data_lines = self.client.send(command_line)
         if not ok:
-            messagebox.showerror("SecondServing", message)
+            messagebox.showerror(APP_NAME, message)
             return False, message
         self.refresh_all()
         return True, message
