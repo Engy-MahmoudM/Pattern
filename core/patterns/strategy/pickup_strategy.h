@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "models/claim_request.h"
+using namespace std;
 
 class FoodPost;
 
@@ -9,8 +10,6 @@ class FoodPost;
 class PickupStrategy {
 public:
     virtual ~PickupStrategy() {}
-    // Returns the index of the winning request, or -1 when there are no requests.
-    virtual int choose(const std::vector<ClaimRequest>& requests, const FoodPost& post) const = 0;
-    // FIRST_COME, CHARITY_FIRST or CLOSEST_FIRST
-    virtual std::string name() const = 0;
+    virtual int choose(const vector<ClaimRequest>& requests, const FoodPost& post) const = 0;
+    virtual string name() const = 0;
 };

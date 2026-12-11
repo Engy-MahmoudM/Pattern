@@ -1,31 +1,56 @@
-"""Small helpers shared by the tabs: labelled inputs and the only two checks the GUI
-is allowed to make ("field is empty" and "must be a number")."""
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-# The name shown in the window title and on every message box. Change it here only.
+from theme import CARD, FONT, INK, LINE, MUTED, SOFT
+
 APP_NAME = "Savr"
 
 
-def add_entry(parent, label_text, row, default=""):
-    """Adds a label and a text box on one grid row. Returns the StringVar behind the box."""
-    ttk.Label(parent, text=label_text).grid(row=row, column=0, sticky="w", padx=4, pady=2)
+def make_page(parent, title, subtitle):
+    page = ttk.Frame(parent, padding=(40, 30, 40, 28))
+    page.columnconfigure(0, weight=1)
+    header = ttk.Frame(page)
+    header.grid(row=0, column=0, sticky="we", pady=(0, 20))
+    header.columnconfigure(0, weight=1)
+    ttk.Label(header, text=title, style="Title.TLabel").grid(row=0, column=0, sticky="w")
+    ttk.Label(header, text=subtitle, style="Muted.TLabel").grid(row=1, column=0, sticky="w", pady=(2, 0))
+    return page, header
+
+
+def make_card(parent, title=""):
+    card = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
+    top_padding = 18
+    if title != "":
+        tk.Label(card, text=title, bg=CARD, fg=INK, font=FONT["heading"], anchor="w").pack(
+            fill="x", padx=22, pady=(16, 0))
+        top_padding = 6
+    body = ttk.Frame(card, style="Card.TFrame", padding=(22, top_padding, 22, 20))
+    body.pack(fill="both", expand=True)
+    return card, body
+
+
+def add_label(parent, label_text, row, column=0, span=1):
+    ttk.Label(parent, text=label_text, style="Field.TLabel").grid(
+        row=row * 2, column=column, columnspan=span, sticky="w", padx=(0, 14), pady=(10, 4))
+
+
+def add_entry(parent, label_text, row, default="", column=0, span=1):
+    add_label(parent, label_text, row, column, span)
     variable = tk.StringVar(value=default)
-    ttk.Entry(parent, textvariable=variable, width=24).grid(row=row, column=1, sticky="we", padx=4, pady=2)
+    ttk.Entry(parent, textvariable=variable, width=12).grid(
+        row=row * 2 + 1, column=column, columnspan=span, sticky="we", padx=(0, 14))
     return variable
 
 
-def add_combo(parent, label_text, row, values, default=""):
-    """Adds a label and a read-only dropdown on one grid row. Returns its StringVar."""
-    ttk.Label(parent, text=label_text).grid(row=row, column=0, sticky="w", padx=4, pady=2)
+def add_combo(parent, label_text, row, values, default="", column=0, span=1):
+    add_label(parent, label_text, row, column, span)
     variable = tk.StringVar(value=default)
-    combo = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", width=22)
-    combo.grid(row=row, column=1, sticky="we", padx=4, pady=2)
-    return variable
+    combo = ttk.Combobox(parent, textvariable=variable, values=values, state="readonly", width=12)
+    combo.grid(row=row * 2 + 1, column=column, columnspan=span, sticky="we", padx=(0, 14))
+    return variable, combo
 
 
 def required_text(variable, field_name):
-    """Returns the trimmed text, or None (after showing an error) when it is empty."""
     text = variable.get().strip()
     if text == "":
         messagebox.showerror(APP_NAME, field_name + " is empty")
@@ -34,7 +59,6 @@ def required_text(variable, field_name):
 
 
 def required_number(variable, field_name):
-    """Returns the text if it is a whole number, or None (after showing an error)."""
     text = required_text(variable, field_name)
     if text is None:
         return None
@@ -48,19 +72,30 @@ def required_number(variable, field_name):
 
 
 def id_from_choice(choice):
-    """Dropdown entries look like "3: Sara". Returns "3", or "" when nothing is chosen."""
     if ":" not in choice:
         return ""
     return choice.split(":")[0]
 
 
+def format_clock(minutes_text):
+    if not minutes_text.isdigit():
+        return "--:--"
+    minutes = int(minutes_text)
+    return "%02d:%02d" % (minutes // 60, minutes % 60)
+
+
 def make_table(parent, columns, widths, height=10):
-    """Creates a ttk.Treeview table with the given column titles and widths."""
     table = ttk.Treeview(parent, columns=columns, show="headings", height=height)
     for index in range(len(columns)):
-        table.heading(columns[index], text=columns[index])
-        table.column(columns[index], width=widths[index], anchor="w")
+        table.heading(columns[index], text=columns[index].upper(), anchor="w")
+        table.column(columns[index], width=widths[index], minwidth=40, anchor="w")
     return table
+
+
+def make_list(parent, height):
+    return tk.Listbox(parent, height=height, bg=CARD, fg=INK, font=FONT["body"], borderwidth=0,
+                      highlightthickness=0, selectbackground=SOFT, selectforeground=INK,
+                      activestyle="none", disabledforeground=MUTED)
 
 
 def clear_table(table):

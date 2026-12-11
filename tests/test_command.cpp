@@ -1,5 +1,3 @@
-// Step 16b test (Tier 2, Command): run, undo, and an undo that is correctly refused,
-// through the Facade (Invoker = CommandHistory inside it) and through the protocol's UNDO.
 #include <memory>
 #include <string>
 #include <vector>
@@ -8,9 +6,10 @@
 #include "patterns/command/command_history.h"
 #include "patterns/facade/surplus_service.h"
 #include "protocol/command_router.h"
+using namespace std;
 
-static std::vector<std::string> anything() {
-    return std::vector<std::string>();
+static vector<string> anything() {
+    return vector<string>();
 }
 
 static PostData bread() {
@@ -23,7 +22,7 @@ static PostData bread() {
     return data;
 }
 
-static std::string state(const SurplusService& service) {
+static string state(const SurplusService& service) {
     return service.listPosts(PostFilter())[0].state;
 }
 
@@ -33,7 +32,7 @@ int main() {
         empty.undoLast();
         check(false, "undo with no history should throw");
     } catch (const InvalidActionError& error) {
-        check(std::string(error.what()) == "Nothing to undo", "undo with an empty history is refused");
+        check(string(error.what()) == "Nothing to undo", "undo with an empty history is refused");
     }
 
     SurplusService service;
@@ -45,7 +44,7 @@ int main() {
     service.requestClaim(post, bank);
 
     check(service.resolveClaims(post) == sara && state(service) == "Reserved", "run: resolve reserves for Sara");
-    std::size_t saraMessages = service.getInbox(sara).size();
+    size_t saraMessages = service.getInbox(sara).size();
     service.undo();
     check(state(service) == "Live" && service.listPosts(PostFilter())[0].winnerName == "-", "undo resolve: Live again");
     check(service.getInbox(sara).size() == saraMessages, "undoing a resolve sends no alert");
@@ -59,16 +58,15 @@ int main() {
           "undo cancel: reserved for the same winner again");
     check(service.getHistory(post).back() == "Undo: cancel reversed, reserved for Food Bank again", "undo is in the history");
 
-    service.confirmPickup(post);   // the newest command is the CHARITY_FIRST resolve
+    service.confirmPickup(post);
     try {
         service.undo();
         check(false, "undo after pickup should throw");
     } catch (const InvalidActionError& error) {
-        check(std::string(error.what()) == "Cannot undo resolve: post is PickedUp", "undo after pickup is refused");
+        check(string(error.what()) == "Cannot undo resolve: post is PickedUp", "undo after pickup is refused");
     }
 
     CommandRouter router(service);
-    // The refused command was removed, and the earlier ones were already undone, so the stack is empty.
     check(router.handleLine("UNDO")[0] == "ERROR|Nothing to undo", "UNDO over the protocol when the stack is empty");
     return testResult();
 }

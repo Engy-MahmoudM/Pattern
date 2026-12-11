@@ -1,4 +1,3 @@
-// Step 5 test: every row of the transition table (spec 10.2) plus illegal actions.
 #include <memory>
 #include <string>
 #include <vector>
@@ -7,35 +6,35 @@
 #include "models/food_post.h"
 #include "models/users.h"
 #include "patterns/strategy/pickup_strategy.h"
+using namespace std;
 
 // Test-only strategy: always picks the first request (real strategies come in step 8).
 class PickFirst : public PickupStrategy {
 public:
-    int choose(const std::vector<ClaimRequest>& requests, const FoodPost&) const override {
+    int choose(const vector<ClaimRequest>& requests, const FoodPost&) const override {
         if (requests.empty()) {
             return -1;
         }
         return 0;
     }
-    std::string name() const override { return "TEST_FIRST"; }
+    string name() const override { return "TEST_FIRST"; }
 };
 
-static std::shared_ptr<FoodPost> newPost() {
-    std::shared_ptr<Donor> donor = std::make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
+static shared_ptr<FoodPost> newPost() {
+    shared_ptr<Donor> donor = make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
     PostData data;
     data.title = "bread";
     data.quantity = 5;
     data.minutesUntilExpiry = 300;
-    return std::make_shared<BakeryItem>(1, donor, data, 0);
+    return make_shared<BakeryItem>(1, donor, data, 0);
 }
 
-static std::shared_ptr<Receiver> newReceiver(int id, const std::string& name) {
-    std::vector<std::string> none;
-    return std::make_shared<Receiver>(id, name, ReceiverType::INDIVIDUAL, "Maadi", 0, 0, none, none);
+static shared_ptr<Receiver> newReceiver(int id, const string& name) {
+    vector<string> none;
+    return make_shared<Receiver>(id, name, ReceiverType::INDIVIDUAL, "Maadi", 0, 0, none, none);
 }
 
-// Runs one named action and returns the error text ("" when it was allowed).
-static std::string tryAction(FoodPost& post, const std::string& action) {
+static string tryAction(FoodPost& post, const string& action) {
     PickFirst strategy;
     try {
         if (action == "publish") { post.publish(); }
@@ -50,9 +49,8 @@ static std::string tryAction(FoodPost& post, const std::string& action) {
     return "";
 }
 
-// Brings a fresh post to Reserved (Draft -> Live -> claim -> Reserved).
-static std::shared_ptr<FoodPost> reservedPost() {
-    std::shared_ptr<FoodPost> post = newPost();
+static shared_ptr<FoodPost> reservedPost() {
+    shared_ptr<FoodPost> post = newPost();
     PickFirst strategy;
     post->publish();
     post->requestClaim(ClaimRequest{newReceiver(2, "Sara"), 1});
@@ -61,7 +59,7 @@ static std::shared_ptr<FoodPost> reservedPost() {
 }
 
 int main() {
-    std::shared_ptr<FoodPost> post = newPost();
+    shared_ptr<FoodPost> post = newPost();
     check(post->stateName() == "Draft", "new post starts in Draft");
     post->publish();
     check(post->stateName() == "Live", "Draft + publish -> Live");
@@ -103,7 +101,7 @@ int main() {
     post->requestClaim(ClaimRequest{newReceiver(2, "Sara"), 1});
     check(tryAction(*post, "claim") == "", "a second receiver may claim");
     post->requestClaim(ClaimRequest{newReceiver(3, "Omar"), 2});
-    std::string duplicate;
+    string duplicate;
     try {
         post->requestClaim(ClaimRequest{newReceiver(2, "Sara"), 3});
     } catch (const InvalidActionError& error) {

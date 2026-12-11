@@ -1,6 +1,7 @@
 #include "common/event_type.h"
+using namespace std;
 
-std::string eventName(EventType event) {
+string eventName(EventType event) {
     switch (event) {
     case EventType::PostLive:
         return "PostLive";

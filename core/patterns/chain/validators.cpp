@@ -2,15 +2,13 @@
 #include <string>
 #include "models/food_post.h"
 #include "models/users.h"
+using namespace std;
 
-// ---- Validator (shared chain logic) ----
-
-void Validator::setNext(const std::shared_ptr<Validator>& next) {
+void Validator::setNext(const shared_ptr<Validator>& next) {
     next_ = next;
 }
 
-void Validator::addToEnd(const std::shared_ptr<Validator>& handler) {
-    // A plain pointer is fine here: it only walks the chain, it owns nothing.
+void Validator::addToEnd(const shared_ptr<Validator>& handler) {
     Validator* current = this;
     while (current->next_) {
         current = current->next_.get();
@@ -21,15 +19,13 @@ void Validator::addToEnd(const std::shared_ptr<Validator>& handler) {
 ValidationResult Validator::check(const FoodPost& post, int now) const {
     ValidationResult mine = checkOwnRule(post, now);
     if (!mine.ok) {
-        return mine;                        // stop here with a clear reason
+        return mine;
     }
     if (next_) {
-        return next_->check(post, now);     // pass to the next handler
+        return next_->check(post, now);
     }
     return ValidationResult{true, ""};
 }
-
-// ---- Concrete handlers: one rule each ----
 
 ValidationResult DonorVerifiedCheck::checkOwnRule(const FoodPost& post, int) const {
     if (!post.donor() || !post.donor()->isVerified()) {
@@ -57,10 +53,9 @@ ValidationResult ExpiryTimeCheck::checkOwnRule(const FoodPost& post, int now) co
 }
 
 ValidationResult ShelfLifeCheck::checkOwnRule(const FoodPost& post, int now) const {
-    // The post type answers its own shelf life, so no if/else on the type here.
     if (post.expiresAt() - now > post.maxShelfMinutes()) {
         return ValidationResult{false, "Expiry is longer than the shelf life of " + post.typeName() +
-                                           " food (" + std::to_string(post.maxShelfMinutes()) + " minutes)"};
+                                           " food (" + to_string(post.maxShelfMinutes()) + " minutes)"};
     }
     return ValidationResult{true, ""};
 }
@@ -73,12 +68,11 @@ ValidationResult AllergenCheck::checkOwnRule(const FoodPost& post, int) const {
     return ValidationResult{true, ""};
 }
 
-std::shared_ptr<Validator> buildDefaultChain() {
-    std::shared_ptr<Validator> first = std::make_shared<DonorVerifiedCheck>();
-    // To add a safety rule: write a new Validator subclass and add ONE line here.
-    first->addToEnd(std::make_shared<QuantityCheck>());
-    first->addToEnd(std::make_shared<ExpiryTimeCheck>());
-    first->addToEnd(std::make_shared<ShelfLifeCheck>());
-    first->addToEnd(std::make_shared<AllergenCheck>());
+shared_ptr<Validator> buildDefaultChain() {
+    shared_ptr<Validator> first = make_shared<DonorVerifiedCheck>();
+    first->addToEnd(make_shared<QuantityCheck>());
+    first->addToEnd(make_shared<ExpiryTimeCheck>());
+    first->addToEnd(make_shared<ShelfLifeCheck>());
+    first->addToEnd(make_shared<AllergenCheck>());
     return first;
 }

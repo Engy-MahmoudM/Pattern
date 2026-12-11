@@ -1,16 +1,16 @@
-// Step 15 test: urgency mode (F13) and the per-donor impact summary (F17), through the Facade only.
 #include <string>
 #include <vector>
 #include "test_helper.h"
 #include "patterns/facade/surplus_service.h"
+using namespace std;
 
-static std::vector<std::string> listOf(const std::string& value) {
-    std::vector<std::string> list;
+static vector<string> listOf(const string& value) {
+    vector<string> list;
     list.push_back(value);
     return list;
 }
 
-static PostData cooked(const std::string& title, int minutesUntilExpiry) {
+static PostData cooked(const string& title, int minutesUntilExpiry) {
     PostData data;
     data.postType = "cooked";
     data.title = title;
@@ -20,17 +20,17 @@ static PostData cooked(const std::string& title, int minutesUntilExpiry) {
     return data;
 }
 
-static int countMessages(const SurplusService& service, int userId, const std::string& text) {
+static int countMessages(const SurplusService& service, int userId, const string& text) {
     int count = 0;
-    for (const std::string& message : service.getInbox(userId)) {
-        if (message.find(text) != std::string::npos) {
+    for (const string& message : service.getInbox(userId)) {
+        if (message.find(text) != string::npos) {
             count = count + 1;
         }
     }
     return count;
 }
 
-static int statValue(const SurplusService& service, const std::string& name) {
+static int statValue(const SurplusService& service, const string& name) {
     for (const SummaryStat& stat : service.getSummary()) {
         if (stat.name == name) {
             return stat.value;
@@ -48,12 +48,12 @@ int main() {
     int omar = service.registerReceiver("Omar", ReceiverType::INDIVIDUAL, "Dokki", 6, 6,
                                         listOf("Dokki"), listOf("cooked"));
 
-    int soup = service.postFood(hotel, cooked("soup", 90)).postId;     // expires at 90
-    int rice = service.postFood(hotel, cooked("rice", 300)).postId;    // expires at 300
-    service.advanceTime(59);                                           // 31 minutes left
+    int soup = service.postFood(hotel, cooked("soup", 90)).postId;
+    int rice = service.postFood(hotel, cooked("rice", 300)).postId;
+    service.advanceTime(59);
     PostFilter all;
     check(!service.listPosts(all)[0].urgent, "31 minutes left is not urgent yet");
-    service.advanceTime(1);                                            // 30 minutes left
+    service.advanceTime(1);
     check(service.listPosts(all)[0].urgent, "30 minutes left marks the post urgent");
     check(countMessages(service, omar, "[PostUrgent]") == 1, "urgent alert reaches a receiver in another area");
     check(countMessages(service, hotel, "[PostUrgent]") == 0, "donors do not get the urgent alert");
@@ -61,7 +61,6 @@ int main() {
     service.advanceTime(5);
     check(countMessages(service, omar, "[PostUrgent]") == 1, "the urgent alert is sent only once");
 
-    // FIRST_COME is the chosen rule, but an urgent post goes to the closest receiver.
     service.requestClaim(soup, omar);
     service.advanceTime(1);
     service.requestClaim(soup, sara);
@@ -71,12 +70,10 @@ int main() {
     service.requestClaim(rice, sara);
     check(service.resolveClaims(rice) == omar, "a normal post still uses FIRST_COME (Omar)");
 
-    // Reserved posts are not marked urgent; they cannot be claimed anyway.
-    service.advanceTime(200);                                          // clock 266: rice has 34 left
-    service.advanceTime(10);                                           // 24 left, but Reserved
+    service.advanceTime(200);
+    service.advanceTime(10);
     check(!service.listPosts(all)[1].urgent, "a Reserved post is not marked urgent");
 
-    // F17: per-donor impact summary.
     service.confirmPickup(rice);
     service.postFood(bakery, cooked("bread", 60));
     service.advanceTime(100);

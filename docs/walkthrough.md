@@ -337,7 +337,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 ### Step 12: GUI part 1 (backend client, main window, Users tab, Board tab)
 - **What was built:**
   - `gui/backend_client.py`: `BackendClient` starts the server, `send()` writes one line and reads until `END`, and `close()` sends `QUIT`.
-  - `gui/main.py`: `App` with one `ttk.Notebook`, `run_action()` (shows the backend's error, or calls `refresh_all()`), and the default server path written once.
+  - `gui/main.py`: `App` with one `ttk.Notebook` (replaced by a sidebar in the GUI redesign at the end of this file), `run_action()` (shows the backend's error, or calls `refresh_all()`), and the default server path written once.
   - `gui/tabs/form_helpers.py`: labelled inputs, the "is empty" and "must be a number" checks, and table helpers.
   - `gui/tabs/users_tab.py`: donor and receiver forms, the user list, and **Load demo data** (the same six users as `demo_main.cpp`).
   - `gui/tabs/board_tab.py`: the post table with filters and state colours, **Resolve claims**, **Cancel claim**, **Confirm pickup**, and a history box.
@@ -379,7 +379,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 14: GUI part 3 (Time and rules tab)
 - **What was built:**
-  - `gui/tabs/time_tab.py`: clock display, **+30 min**, **+2 hours**, **+6 hours**, the pickup rule dropdown with **Use this rule**, and the impact summary table.
+  - `gui/tabs/time_tab.py`: clock display, **+30 min**, **+2 hours**, **+6 hours**, the pickup rule choice with **Use this rule**, and the impact summary table.
   - `gui/main.py`: the tab added with one `add_tab` line.
 - **Pattern roles:** none in the GUI. The dropdown chooses the C++ Strategy through `SET_STRATEGY`, and advancing the clock makes the C++ State objects expire posts.
 - **Design problem it solves:** the demo needs to show expiry and the pickup rules without waiting real hours.
@@ -405,7 +405,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   8. Closing the window stopped the server process.
 
   A person should still click through the list once, because the script cannot judge colours and layout by eye.
-- **Likely discussion question:** *How is Strategy different from State?* The rule dropdown on this tab is the Strategy: chosen from outside, it swaps the algorithm. The clock buttons trigger State changes: the post moves to Expired by itself when its time runs out.
+- **Likely discussion question:** *How is Strategy different from State?* The rule choice on this tab is the Strategy: chosen from outside, it swaps the algorithm. The clock buttons trigger State changes: the post moves to Expired by itself when its time runs out.
 
 ### Step 15: Urgency (F13) and impact summary (F17)
 - **What was built:**
@@ -614,3 +614,14 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Open-closed proof:** collected in `docs/change_requests.md`.
 - **Test result:** a fresh `git clone` of the repo into an empty folder, then `cmake -S . -B build` and `cmake --build build --config Debug`, gave 0 warnings. `ctest` passed 12/12, `demo.exe` ran the full flow, and the GUI checklist script passed 14/14 against that clone's own server. This was on the same machine; a check on a second machine is still needed for the Definition of Done.
 - **Likely discussion question:** *Why `std::shared_ptr` and not raw pointers?* Posts, users and strategies are shared by several owners (the repository, the board, claim requests, commands). `shared_ptr` deletes each object exactly once, when the last owner lets go, so there are no leaks and no double deletes, and nobody has to write `delete`.
+
+### GUI redesign (after step 17)
+- **Files:**
+  - `gui/theme.py` (new): every colour, font and ttk style in one place. The design uses a warm paper background, a deep green sidebar, white cards with a hairline border, serif titles and one persimmon accent for the main button of each screen. The post state colours stay Live green, Reserved orange, PickedUp blue and Expired gray, as softer row tints, with a legend on the Board.
+  - `gui/sidebar.py` (new): the left sidebar that replaces the `ttk.Notebook` tabs. It holds the wordmark, one numbered line per screen, and the simulated clock, which is always visible.
+  - `gui/main.py`: the pages are stacked in one grid cell and `show_page()` raises one of them. `notify()` shows a short success message in the corner for 2.8 seconds.
+  - `gui/tabs/form_helpers.py`: `make_page`, `make_card`, `make_list` and `format_clock` added. Field labels now sit above their inputs.
+  - `gui/tabs/*_tab.py`: same commands and checks, laid out in cards. The Time tab shows the summary's main numbers as large tiles, and the remaining lines in a table. The pickup rule is a row of toggle buttons instead of a dropdown.
+- **Pattern roles:** none. Only the look changed; every screen sends the same protocol lines as before.
+- **Behaviour changes:** success messages ("Food posted as post #3", "Post #1 reserved for receiver #3") now appear as a toast instead of a message box. Errors, including the safety chain's rejection reasons, are still shown in a message box. Registering a user, loading demo data, moving the clock and choosing a rule now also confirm with a toast.
+- **Test result:** a script started the real GUI against `build/Debug/server.exe`, loaded the demo data, posted, claimed, resolved and advanced the clock, then took screenshots of every screen. The screenshots in `docs/screenshots/` were replaced with these.

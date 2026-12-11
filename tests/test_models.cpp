@@ -1,10 +1,10 @@
-// Step 3 test: create users and posts, store posts in the repository and find them.
 #include <memory>
 #include "test_helper.h"
 #include "common/errors.h"
 #include "models/food_post.h"
 #include "models/users.h"
 #include "repository/post_repository.h"
+using namespace std;
 
 static PostData bakeryData() {
     PostData data;
@@ -18,12 +18,12 @@ static PostData bakeryData() {
 }
 
 int main() {
-    std::shared_ptr<Donor> donor = std::make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
-    std::vector<std::string> areas;
+    shared_ptr<Donor> donor = make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
+    vector<string> areas;
     areas.push_back("Maadi");
-    std::vector<std::string> types;   // empty = any type
-    std::shared_ptr<Receiver> sara =
-        std::make_shared<Receiver>(2, "Sara", ReceiverType::INDIVIDUAL, "Maadi", 2, 4, areas, types);
+    vector<string> types;
+    shared_ptr<Receiver> sara =
+        make_shared<Receiver>(2, "Sara", ReceiverType::INDIVIDUAL, "Maadi", 2, 4, areas, types);
 
     check(donor->businessName() == "Cairo Bakery" && donor->isVerified(), "donor keeps its data");
     check(sara->wantsArea("Maadi") && !sara->wantsArea("Zamalek"), "receiver area filter works");
@@ -31,7 +31,7 @@ int main() {
     sara->addMessage("hello");
     check(sara->inbox().size() == 1, "inbox stores a message");
 
-    std::shared_ptr<FoodPost> post = std::make_shared<BakeryItem>(1, donor, bakeryData(), 100);
+    shared_ptr<FoodPost> post = make_shared<BakeryItem>(1, donor, bakeryData(), 100);
     check(post->expiresAt() == 700, "expiry is now + minutesUntilExpiry");
     check(post->unit() == "pieces", "empty unit falls back to the type's default unit");
     check(post->describe() == "Bakery item '20 croissants' (20 pieces)", "describe() text");

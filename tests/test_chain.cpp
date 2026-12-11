@@ -1,11 +1,10 @@
-// Step 6 test: one failing case per handler, one valid post, and a new
-// PhotoCheck (defined only here) added with addToEnd without editing any validator.
 #include <memory>
 #include <string>
 #include "test_helper.h"
 #include "models/food_post.h"
 #include "models/users.h"
 #include "patterns/chain/validators.h"
+using namespace std;
 
 // Test-only Concrete Handler: pretends a photo is missing when the title says so.
 class PhotoCheck : public Validator {
@@ -27,19 +26,19 @@ static PostData validData() {
     return data;
 }
 
-static std::shared_ptr<Donor> donor(bool verified) {
-    return std::make_shared<Donor>(1, "Mona", "Nile Hotel", "Zamalek", 10, 10, verified);
+static shared_ptr<Donor> donor(bool verified) {
+    return make_shared<Donor>(1, "Mona", "Nile Hotel", "Zamalek", 10, 10, verified);
 }
 
-static std::string reasonFor(const PostData& data, bool verified) {
-    std::shared_ptr<Validator> chain = buildDefaultChain();
+static string reasonFor(const PostData& data, bool verified) {
+    shared_ptr<Validator> chain = buildDefaultChain();
     CookedMeal post(1, donor(verified), data, 0);
     return chain->check(post, 0).reason;
 }
 
 int main() {
     PostData data = validData();
-    std::shared_ptr<Validator> chain = buildDefaultChain();
+    shared_ptr<Validator> chain = buildDefaultChain();
     CookedMeal good(1, donor(true), data, 0);
     check(chain->check(good, 0).ok, "fully valid post passes the whole chain");
 
@@ -73,8 +72,8 @@ int main() {
     data.quantity = 0;
     check(reasonFor(data, false) == "Donor is not verified", "two failures: the first handler in the chain wins");
 
-    std::shared_ptr<Validator> extended = buildDefaultChain();
-    extended->addToEnd(std::make_shared<PhotoCheck>());
+    shared_ptr<Validator> extended = buildDefaultChain();
+    extended->addToEnd(make_shared<PhotoCheck>());
     data = validData();
     data.title = "no photo";
     CookedMeal noPhoto(3, donor(true), data, 0);

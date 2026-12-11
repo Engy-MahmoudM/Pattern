@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+using namespace std;
 
 class FoodPost;
 class Donor;
@@ -9,7 +10,6 @@ struct PostData;
 // Everyone else asks the created post itself (maxShelfMinutes(), describe(), ...).
 class PostFactory {
 public:
-    // Throws ValidationError for an unknown type name.
-    std::shared_ptr<FoodPost> createPost(int id, const std::shared_ptr<Donor>& donor,
+    shared_ptr<FoodPost> createPost(int id, const shared_ptr<Donor>& donor,
                                          const PostData& data, int now) const;
 };

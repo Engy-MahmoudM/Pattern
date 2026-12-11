@@ -1,5 +1,6 @@
 #include "common/clock.h"
 #include "common/errors.h"
+using namespace std;
 
 Clock::Clock() : nowMinutes_(0) {}
 
@@ -8,7 +9,6 @@ int Clock::now() const {
 }
 
 void Clock::advance(int minutes) {
-    // Time only moves forward; going back would break expiry rules.
     if (minutes < 0) {
         throw ValidationError("Cannot move the clock backwards");
     }

@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+using namespace std;
 
 class SurplusService;
 
@@ -11,22 +12,20 @@ class CommandRouter {
 public:
     explicit CommandRouter(SurplusService& service);
 
-    std::vector<std::string> handleLine(const std::string& line);
-    // True after a QUIT command, so server_main knows when to stop.
+    vector<string> handleLine(const string& line);
     bool quitRequested() const { return quitRequested_; }
 
 private:
-    // Each group returns false when the command name is not one of its own.
-    bool runSetupCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
-    bool runClaimCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
-    bool runQueryCommand(const std::vector<std::string>& fields, std::vector<std::string>& out);
-    bool runTier2Command(const std::vector<std::string>& fields, std::vector<std::string>& out);
+    bool runSetupCommand(const vector<string>& fields, vector<string>& out);
+    bool runClaimCommand(const vector<string>& fields, vector<string>& out);
+    bool runQueryCommand(const vector<string>& fields, vector<string>& out);
+    bool runTier2Command(const vector<string>& fields, vector<string>& out);
 
-    int registerDonor(const std::vector<std::string>& fields);
-    int registerReceiver(const std::vector<std::string>& fields);
-    void postFood(const std::vector<std::string>& fields, std::vector<std::string>& out);
-    void listPosts(const std::vector<std::string>& fields, std::vector<std::string>& out);
-    void listUsers(std::vector<std::string>& out);
+    int registerDonor(const vector<string>& fields);
+    int registerReceiver(const vector<string>& fields);
+    void postFood(const vector<string>& fields, vector<string>& out);
+    void listPosts(const vector<string>& fields, vector<string>& out);
+    void listUsers(vector<string>& out);
 
     SurplusService& service_;
     bool quitRequested_;

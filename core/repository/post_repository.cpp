@@ -1,21 +1,22 @@
 #include "repository/post_repository.h"
 #include "common/errors.h"
 #include "models/food_post.h"
+using namespace std;
 
-void PostRepository::add(const std::shared_ptr<FoodPost>& post) {
+void PostRepository::add(const shared_ptr<FoodPost>& post) {
     posts_.push_back(post);
 }
 
-std::shared_ptr<FoodPost> PostRepository::findById(int id) const {
-    for (const std::shared_ptr<FoodPost>& post : posts_) {
+shared_ptr<FoodPost> PostRepository::findById(int id) const {
+    for (const shared_ptr<FoodPost>& post : posts_) {
         if (post->id() == id) {
             return post;
         }
     }
-    throw NotFoundError("No post with id " + std::to_string(id));
+    throw NotFoundError("No post with id " + to_string(id));
 }
 
-const std::vector<std::shared_ptr<FoodPost>>& PostRepository::all() const {
+const vector<shared_ptr<FoodPost>>& PostRepository::all() const {
     return posts_;
 }
 

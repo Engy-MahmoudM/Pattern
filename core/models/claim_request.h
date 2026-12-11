@@ -1,10 +1,11 @@
 #pragma once
 #include <memory>
+using namespace std;
 
 class Receiver;
 
 // Data record: one receiver asking for one post at a given minute.
 struct ClaimRequest {
-    std::shared_ptr<Receiver> receiver;
+    shared_ptr<Receiver> receiver;
     int requestedAt;
 };

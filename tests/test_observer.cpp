@@ -1,6 +1,3 @@
-// Step 7 test: only matching receivers get PostLive, unsubscribing stops messages,
-// urgent posts ignore the area filter, donors hear only about their own posts, and a
-// test-only CountingObserver works without any change to PostBoard.
 #include <memory>
 #include <string>
 #include <vector>
@@ -8,6 +5,7 @@
 #include "models/food_post.h"
 #include "models/users.h"
 #include "patterns/observer/post_board.h"
+using namespace std;
 
 // Test-only Concrete Observer: counts every event it receives.
 class CountingObserver : public Observer {
@@ -18,29 +16,29 @@ public:
     int count;
 };
 
-static std::vector<std::string> listOf(const std::string& value) {
-    std::vector<std::string> list;
+static vector<string> listOf(const string& value) {
+    vector<string> list;
     list.push_back(value);
     return list;
 }
 
-static std::shared_ptr<FoodPost> bakeryPost(int id, const std::shared_ptr<Donor>& donor) {
+static shared_ptr<FoodPost> bakeryPost(int id, const shared_ptr<Donor>& donor) {
     PostData data;
     data.title = "croissants";
     data.quantity = 20;
     data.minutesUntilExpiry = 600;
     data.area = "Maadi";
-    return std::make_shared<BakeryItem>(id, donor, data, 0);
+    return make_shared<BakeryItem>(id, donor, data, 0);
 }
 
 int main() {
-    std::shared_ptr<Donor> bakery = std::make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
-    std::shared_ptr<Donor> hotel = std::make_shared<Donor>(2, "Adel", "Nile Hotel", "Zamalek", 10, 10, true);
-    std::shared_ptr<Receiver> sara = std::make_shared<Receiver>(
+    shared_ptr<Donor> bakery = make_shared<Donor>(1, "Mona", "Cairo Bakery", "Maadi", 2, 3, true);
+    shared_ptr<Donor> hotel = make_shared<Donor>(2, "Adel", "Nile Hotel", "Zamalek", 10, 10, true);
+    shared_ptr<Receiver> sara = make_shared<Receiver>(
         3, "Sara", ReceiverType::INDIVIDUAL, "Maadi", 2, 4, listOf("Maadi"), listOf("bakery"));
-    std::shared_ptr<Receiver> omar = std::make_shared<Receiver>(
+    shared_ptr<Receiver> omar = make_shared<Receiver>(
         4, "Omar", ReceiverType::INDIVIDUAL, "Dokki", 6, 6, listOf("Dokki"), listOf("bakery"));
-    std::shared_ptr<Receiver> hope = std::make_shared<Receiver>(
+    shared_ptr<Receiver> hope = make_shared<Receiver>(
         5, "Hope Kitchen", ReceiverType::CHARITY, "Maadi", 8, 8, listOf("Maadi"), listOf("cooked"));
 
     PostBoard board;
@@ -49,10 +47,10 @@ int main() {
     board.subscribe(sara);
     board.subscribe(omar);
     board.subscribe(hope);
-    board.subscribe(sara);   // repeat is ignored
+    board.subscribe(sara);
     check(board.observerCount() == 5, "subscribing twice does not add a duplicate");
 
-    std::shared_ptr<FoodPost> post = bakeryPost(1, bakery);
+    shared_ptr<FoodPost> post = bakeryPost(1, bakery);
     board.publishEvent(EventType::PostLive, *post);
     check(sara->inbox().size() == 1, "matching receiver (area + type) gets PostLive");
     check(omar->inbox().empty(), "receiver in another area does not get PostLive");
@@ -72,7 +70,7 @@ int main() {
     board.publishEvent(EventType::PostLive, *post);
     check(sara->inbox().size() == 2, "unsubscribed receiver gets no more messages");
 
-    std::shared_ptr<CountingObserver> counter = std::make_shared<CountingObserver>();
+    shared_ptr<CountingObserver> counter = make_shared<CountingObserver>();
     board.subscribe(counter);
     board.publishEvent(EventType::PostLive, *post);
     board.publishEvent(EventType::PostPickedUp, *post);

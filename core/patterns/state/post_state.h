@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "models/claim_request.h"
+using namespace std;
 
 class FoodPost;
 class PickupStrategy;
@@ -21,18 +22,15 @@ public:
     virtual void cancelClaim(FoodPost& post);
     virtual void confirmPickup(FoodPost& post);
     virtual void expire(FoodPost& post);
-    // Tier 2 (Command): reverse a resolve or a cancel. Refused unless the state allows it.
     virtual void undoResolve(FoodPost& post);
-    virtual void undoCancel(FoodPost& post, const std::shared_ptr<Receiver>& winner,
-                            const std::vector<ClaimRequest>& requests);
+    virtual void undoCancel(FoodPost& post, const shared_ptr<Receiver>& winner,
+                            const vector<ClaimRequest>& requests);
 
-    // Questions the Facade asks instead of comparing state names.
-    virtual bool isOpen() const;          // can still expire (Live or Reserved)
-    virtual bool acceptsClaims() const;   // Live only
+    virtual bool isOpen() const;
+    virtual bool acceptsClaims() const;
 
-    virtual std::string name() const = 0;
+    virtual string name() const = 0;
 
 protected:
-    // Throws InvalidActionError("Cannot <action>: post is <state>").
-    void refuse(const std::string& action) const;
+    void refuse(const string& action) const;
 };

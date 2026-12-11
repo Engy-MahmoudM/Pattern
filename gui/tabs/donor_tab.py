@@ -1,34 +1,59 @@
-"""Donor tab: choose a donor and post surplus food. Safety rejections come from the C++ chain."""
 import tkinter as tk
 from tkinter import messagebox, ttk
 
 from backend_client import split_fields
-from tabs.form_helpers import APP_NAME, add_combo, add_entry, id_from_choice, required_number, required_text
+from theme import FONT
+from tabs.form_helpers import (APP_NAME, add_combo, add_entry, id_from_choice, make_card, make_page,
+                               required_number, required_text)
 
 FOOD_TYPES = ["cooked", "bakery", "packaged", "produce"]
 
+NOTES = [
+    ("Checked in the core",
+     "Every post runs through the same safety checks in the C++ core. The GUI only checks that "
+     "fields are filled in and that numbers are numbers."),
+    ("Rejected? Read why",
+     "If a check fails, its reason is shown and nothing is stored, so you can fix the post and try again."),
+    ("Defaults",
+     "Leave the unit empty to use the food type's own unit. Write allergens as a,b or none."),
+]
+
 
 class DonorTab:
-    def __init__(self, notebook, app):
+    def __init__(self, parent, app):
         self.app = app
-        self.frame = ttk.Frame(notebook, padding=8)
-        box = ttk.LabelFrame(self.frame, text="Post surplus food", padding=6)
-        box.grid(row=0, column=0, sticky="nw")
-        ttk.Label(box, text="Donor").grid(row=0, column=0, sticky="w", padx=4, pady=2)
-        self.donor_choice = tk.StringVar()
-        self.donor_combo = ttk.Combobox(box, textvariable=self.donor_choice, state="readonly", width=22)
-        self.donor_combo.grid(row=0, column=1, sticky="we", padx=4, pady=2)
-        self.food_type = add_combo(box, "Type", 1, FOOD_TYPES, "cooked")
-        self.title = add_entry(box, "Title", 2)
-        self.quantity = add_entry(box, "Quantity", 3, "10")
-        self.unit = add_entry(box, "Unit (empty = default)", 4)
-        self.minutes = add_entry(box, "Minutes until expiry", 5, "120")
-        self.allergens = add_entry(box, "Allergens (a,b or none)", 6, "none")
+        self.frame, header = make_page(parent, "Donor", "Share what is left over before it goes to waste.")
+        self.frame.columnconfigure(0, weight=3, uniform="split")
+        self.frame.columnconfigure(1, weight=2, uniform="split")
+        self.build_form()
+        self.build_notes()
+
+    def build_form(self):
+        card, box = make_card(self.frame, "Post surplus food")
+        card.grid(row=1, column=0, sticky="nwe", padx=(0, 18))
+        box.columnconfigure(0, weight=1, uniform="field")
+        box.columnconfigure(1, weight=1, uniform="field")
+        self.donor_choice, self.donor_combo = add_combo(box, "Donor", 0, [], span=2)
+        self.food_type, combo = add_combo(box, "Type", 1, FOOD_TYPES, "cooked")
+        self.title = add_entry(box, "Title", 1, column=1)
+        self.quantity = add_entry(box, "Quantity", 2, "10")
+        self.unit = add_entry(box, "Unit (empty = default)", 2, column=1)
+        self.minutes = add_entry(box, "Minutes until expiry", 3, "120")
+        self.allergens = add_entry(box, "Allergens (a,b or none)", 3, "none", column=1)
         self.needs_fridge = tk.BooleanVar(value=False)
-        ttk.Checkbutton(box, text="Needs fridge", variable=self.needs_fridge).grid(row=7, column=1, sticky="w")
-        ttk.Button(box, text="Post food", command=self.post_food).grid(row=8, column=1, sticky="e", pady=4)
-        ttk.Label(self.frame, text="The safety checks run in the C++ core; a rejection shows its reason.",
-                  foreground="#555555").grid(row=1, column=0, sticky="w", pady=6)
+        ttk.Checkbutton(box, text="Needs fridge", variable=self.needs_fridge).grid(
+            row=8, column=0, sticky="w", pady=(20, 0))
+        ttk.Button(box, text="Post food", style="Accent.TButton", command=self.post_food).grid(
+            row=8, column=1, sticky="e", padx=(0, 14), pady=(20, 0))
+
+    def build_notes(self):
+        notes = ttk.Frame(self.frame)
+        notes.grid(row=1, column=1, sticky="nwe", pady=(8, 0))
+        for index in range(len(NOTES)):
+            heading, text = NOTES[index]
+            ttk.Label(notes, text=heading, font=FONT["heading"]).grid(row=index * 2, column=0, sticky="w")
+            ttk.Label(notes, text=text, style="Muted.TLabel", wraplength=300, justify="left").grid(
+                row=index * 2 + 1, column=0, sticky="w", pady=(2, 18))
 
     def post_food(self):
         donor_id = id_from_choice(self.donor_choice.get())
@@ -46,10 +71,9 @@ class DonorTab:
                                  self.unit.get().strip(), minutes, allergens, fridge])
         ok, post_id = self.app.run_action(command_line)
         if ok:
-            messagebox.showinfo(APP_NAME, "Food posted as post #" + post_id)
+            self.app.notify("Food posted as post #" + post_id)
 
     def refresh(self):
-        """Reloads the donor dropdown, keeping the current choice if it still exists."""
         ok, message, data_lines = self.app.send("LIST_USERS")
         choices = []
         for line in data_lines:

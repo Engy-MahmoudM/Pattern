@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
+using namespace std;
 
-// The things that can happen to a post. The board sends these to observers.
 enum class EventType {
     PostLive,
     PostUrgent,
@@ -11,5 +11,4 @@ enum class EventType {
     PostExpired
 };
 
-// Turns an event into readable text such as "PostLive" (used in inbox messages).
-std::string eventName(EventType event);
+string eventName(EventType event);

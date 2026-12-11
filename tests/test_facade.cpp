@@ -1,18 +1,17 @@
-// Step 9 test: the full flow through the Facade only. This file includes no
-// factory, chain, state, observer or strategy header, which proves the Facade hides them.
 #include <string>
 #include <vector>
 #include "test_helper.h"
 #include "common/errors.h"
 #include "patterns/facade/surplus_service.h"
+using namespace std;
 
-static std::vector<std::string> listOf(const std::string& value) {
-    std::vector<std::string> list;
+static vector<string> listOf(const string& value) {
+    vector<string> list;
     list.push_back(value);
     return list;
 }
 
-static PostData cookedData(const std::string& title, int minutesUntilExpiry) {
+static PostData cookedData(const string& title, int minutesUntilExpiry) {
     PostData data;
     data.postType = "cooked";
     data.title = title;
@@ -22,9 +21,9 @@ static PostData cookedData(const std::string& title, int minutesUntilExpiry) {
     return data;
 }
 
-static bool inboxHas(const SurplusService& service, int userId, const std::string& text) {
-    for (const std::string& message : service.getInbox(userId)) {
-        if (message.find(text) != std::string::npos) {
+static bool inboxHas(const SurplusService& service, int userId, const string& text) {
+    for (const string& message : service.getInbox(userId)) {
+        if (message.find(text) != string::npos) {
             return true;
         }
     }
@@ -44,7 +43,7 @@ int main() {
     check(hotel == 1 && omar == 5 && service.listUsers().size() == 5, "users get ids 1..5 and are listed");
 
     PostResult late = service.postFood(hotel, cookedData("old soup", -10));
-    check(!late.ok && late.reason.find("past") != std::string::npos, "expired food is rejected with a reason");
+    check(!late.ok && late.reason.find("past") != string::npos, "expired food is rejected with a reason");
     PostResult unverified = service.postFood(shady, cookedData("pasta", 120));
     check(!unverified.ok && unverified.reason == "Donor is not verified", "unverified donor is rejected");
     check(service.listPosts(PostFilter()).empty(), "rejected posts are not stored");
@@ -81,7 +80,7 @@ int main() {
         service.cancelClaim(second.postId);
         check(false, "cancel on a Live post should throw");
     } catch (const InvalidActionError& error) {
-        check(std::string(error.what()) == "Cannot cancel claim: post is Live", "illegal action throws InvalidActionError");
+        check(string(error.what()) == "Cannot cancel claim: post is Live", "illegal action throws InvalidActionError");
     }
     try {
         service.requestClaim(99, omar);
@@ -96,20 +95,20 @@ int main() {
         check(true, "unknown strategy name throws ValidationError");
     }
 
-    service.advanceTime(200);   // clock 202: second post (expires 122) expires, first (301) does not
+    service.advanceTime(200);
     check(service.listPosts(liveOnly).empty() && inboxHas(service, hotel, "[PostExpired]"),
           "advancing the clock expires the post and tells the donor");
     try {
         service.requestClaim(second.postId, hope);
         check(false, "late claim should throw");
     } catch (const InvalidActionError& error) {
-        check(std::string(error.what()) == "Cannot claim: post is Expired", "a late claim is refused");
+        check(string(error.what()) == "Cannot claim: post is Expired", "a late claim is refused");
     }
 
     service.confirmPickup(first.postId);
-    std::vector<std::string> history = service.getHistory(first.postId);
+    vector<string> history = service.getHistory(first.postId);
     check(history.back() == "Picked up by Omar", "pickup is confirmed and written in the history");
-    std::vector<SummaryStat> stats = service.getSummary();
+    vector<SummaryStat> stats = service.getSummary();
     check(stats[5].name == "mealsSaved" && stats[5].value == 10, "summary counts the food picked up");
     check(service.getClock() == 202, "clock shows the simulated time");
     return testResult();

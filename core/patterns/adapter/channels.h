@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include "patterns/adapter/notification_channel.h"
+using namespace std;
 
 class FakeSmsApi;
 class FakeWhatsAppApi;
@@ -10,29 +11,29 @@ class FakeEmailApi;
 // Adapter: turns send(contact, message) into FakeSmsApi::sendSms(phoneNumber, text).
 class SmsChannel : public NotificationChannel {
 public:
-    explicit SmsChannel(const std::shared_ptr<FakeSmsApi>& api);
-    void send(const std::string& contact, const std::string& message) override;
+    explicit SmsChannel(const shared_ptr<FakeSmsApi>& api);
+    void send(const string& contact, const string& message) override;
 
 private:
-    std::shared_ptr<FakeSmsApi> api_;
+    shared_ptr<FakeSmsApi> api_;
 };
 
 // Adapter: turns send(contact, message) into FakeWhatsAppApi::postMessage(chatId, body).
 class WhatsAppChannel : public NotificationChannel {
 public:
-    explicit WhatsAppChannel(const std::shared_ptr<FakeWhatsAppApi>& api);
-    void send(const std::string& contact, const std::string& message) override;
+    explicit WhatsAppChannel(const shared_ptr<FakeWhatsAppApi>& api);
+    void send(const string& contact, const string& message) override;
 
 private:
-    std::shared_ptr<FakeWhatsAppApi> api_;
+    shared_ptr<FakeWhatsAppApi> api_;
 };
 
 // Adapter: turns send(contact, message) into FakeEmailApi::deliver(toAddress, subject, body).
 class EmailChannel : public NotificationChannel {
 public:
-    explicit EmailChannel(const std::shared_ptr<FakeEmailApi>& api);
-    void send(const std::string& contact, const std::string& message) override;
+    explicit EmailChannel(const shared_ptr<FakeEmailApi>& api);
+    void send(const string& contact, const string& message) override;
 
 private:
-    std::shared_ptr<FakeEmailApi> api_;
+    shared_ptr<FakeEmailApi> api_;
 };

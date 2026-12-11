@@ -1,10 +1,9 @@
-// Scripted console demo (F12): runs the full flow of spec section 16 through the Facade only.
-// Like the protocol layer, it includes no factory, chain, state, observer or strategy header.
 #include <iostream>
 #include <string>
 #include <vector>
 #include "common/errors.h"
 #include "patterns/facade/surplus_service.h"
+using namespace std;
 
 // Ids of the sample users, so each demo step can refer to them by name.
 struct DemoUsers {
@@ -16,8 +15,8 @@ struct DemoUsers {
     int omar;
 };
 
-static std::vector<std::string> splitList(const std::string& a, const std::string& b) {
-    std::vector<std::string> list;
+static vector<string> splitList(const string& a, const string& b) {
+    vector<string> list;
     list.push_back(a);
     if (!b.empty()) {
         list.push_back(b);
@@ -25,7 +24,7 @@ static std::vector<std::string> splitList(const std::string& a, const std::strin
     return list;
 }
 
-static PostData cooked(const std::string& title, int quantity, int minutesUntilExpiry) {
+static PostData cooked(const string& title, int quantity, int minutesUntilExpiry) {
     PostData data;
     data.postType = "cooked";
     data.title = title;
@@ -35,19 +34,18 @@ static PostData cooked(const std::string& title, int quantity, int minutesUntilE
     return data;
 }
 
-static void heading(const std::string& text) {
-    std::cout << "\n=== " << text << " ===\n";
+static void heading(const string& text) {
+    cout << "\n=== " << text << " ===\n";
 }
 
-static void printInbox(const SurplusService& service, int userId, const std::string& name) {
-    std::vector<std::string> inbox = service.getInbox(userId);
-    std::cout << "  " << name << " inbox (" << inbox.size() << "):\n";
-    for (const std::string& message : inbox) {
-        std::cout << "    " << message << "\n";
+static void printInbox(const SurplusService& service, int userId, const string& name) {
+    vector<string> inbox = service.getInbox(userId);
+    cout << "  " << name << " inbox (" << inbox.size() << "):\n";
+    for (const string& message : inbox) {
+        cout << "    " << message << "\n";
     }
 }
 
-// Step 1: same sample data as the GUI's "Load demo data" button. Registering also subscribes.
 static DemoUsers registerSampleUsers(SurplusService& service) {
     DemoUsers users;
     users.bakery = service.registerDonor("Cairo Bakery", "Cairo Bakery Ltd", "Maadi", 2, 3, true);
@@ -60,38 +58,36 @@ static DemoUsers registerSampleUsers(SurplusService& service) {
                                           splitList("Zamalek", ""), splitList("cooked", ""));
     users.omar = service.registerReceiver("Omar", ReceiverType::INDIVIDUAL, "Dokki", 6, 6,
                                           splitList("Dokki", ""), splitList("cooked", "bakery"));
-    std::cout << "Registered " << service.listUsers().size() << " users (2 donors, 4 receivers)\n";
+    cout << "Registered " << service.listUsers().size() << " users (2 donors, 4 receivers)\n";
     return users;
 }
 
-// Three receivers ask one minute apart, so first-come and closest-first differ.
 static void threeClaims(SurplusService& service, int postId, const DemoUsers& users) {
     service.requestClaim(postId, users.omar);
     service.advanceTime(1);
     service.requestClaim(postId, users.sara);
     service.advanceTime(1);
     service.requestClaim(postId, users.hope);
-    std::cout << "  Omar, then Sara, then Hope Kitchen requested post #" << postId << "\n";
+    cout << "  Omar, then Sara, then Hope Kitchen requested post #" << postId << "\n";
 }
 
 static void printWinner(const SurplusService& service, int postId) {
     PostFilter all;
     for (const PostSummary& post : service.listPosts(all)) {
         if (post.id == postId) {
-            std::cout << "  Rule " << service.getStrategyName() << " -> post #" << postId << " is " << post.state;
+            cout << "  Rule " << service.getStrategyName() << " -> post #" << postId << " is " << post.state;
             if (post.winnerName != "-") {
-                std::cout << " for " << post.winnerName;
+                cout << " for " << post.winnerName;
             }
-            std::cout << "\n";
+            cout << "\n";
         }
     }
 }
 
-// Steps 2-3: one rejected and one accepted post. Returns the accepted post's id.
 static int demoPosting(SurplusService& service, const DemoUsers& users) {
     heading("2. Unsafe post is rejected by the safety chain");
     PostResult rejected = service.postFood(users.hotel, cooked("Yesterday's soup", 5, -30));
-    std::cout << "  Rejected: " << rejected.reason << "\n";
+    cout << "  Rejected: " << rejected.reason << "\n";
 
     heading("3. Valid post: only matching receivers are alerted");
     int first = service.postFood(users.hotel, cooked("Rice and chicken", 20, 300)).postId;
@@ -101,8 +97,6 @@ static int demoPosting(SurplusService& service, const DemoUsers& users) {
     return first;
 }
 
-// Steps 4-6: two strategies give two different winners, then the winner cancels.
-// Returns the id of the second post (Live again after the cancel).
 static int demoClaims(SurplusService& service, const DemoUsers& users, int first) {
     heading("4. Three claims, resolved FIRST_COME");
     threeClaims(service, first, users);
@@ -123,27 +117,25 @@ static int demoClaims(SurplusService& service, const DemoUsers& users, int first
     return second;
 }
 
-// Step 7: the clock passes the second post's expiry; a late claim is refused.
 static void demoExpiry(SurplusService& service, const DemoUsers& users, int second) {
     heading("7. Clock passes the expiry time");
     service.advanceTime(150);
-    std::cout << "  Clock is now " << service.getClock() << " minutes\n";
+    cout << "  Clock is now " << service.getClock() << " minutes\n";
     printWinner(service, second);
     printInbox(service, users.hotel, "Nile Hotel (donor)");
     try {
         service.requestClaim(second, users.hope);
     } catch (const InvalidActionError& error) {
-        std::cout << "  Late claim refused: " << error.what() << "\n";
+        cout << "  Late claim refused: " << error.what() << "\n";
     }
 }
 
 static void printHistory(const SurplusService& service, int postId) {
-    for (const std::string& line : service.getHistory(postId)) {
-        std::cout << "  " << line << "\n";
+    for (const string& line : service.getHistory(postId)) {
+        cout << "  " << line << "\n";
     }
 }
 
-// Step 9 (Tier 2): Decorator adds delivery; Command undoes a cancel.
 static void demoTier2(SurplusService& service, const DemoUsers& users) {
     heading("9. (Tier 2) Add delivery, then undo a cancel");
     int third = service.postFood(users.bakery, cooked("Spinach pies", 15, 200)).postId;
@@ -155,7 +147,6 @@ static void demoTier2(SurplusService& service, const DemoUsers& users) {
     printHistory(service, third);
 }
 
-// Steps 8 and 10: pickup with its history, then the impact summary.
 static void demoPickupAndSummary(SurplusService& service, const DemoUsers& users, int first) {
     heading("8. Pickup confirmed on the first post");
     service.confirmPickup(first);
@@ -163,7 +154,7 @@ static void demoPickupAndSummary(SurplusService& service, const DemoUsers& users
     demoTier2(service, users);
     heading("10. Impact summary");
     for (const SummaryStat& stat : service.getSummary()) {
-        std::cout << "  " << stat.name << ": " << stat.value << "\n";
+        cout << "  " << stat.name << ": " << stat.value << "\n";
     }
 }
 
@@ -181,8 +172,8 @@ int main() {
     try {
         runDemo(service);
         return 0;
-    } catch (const std::runtime_error& error) {
-        std::cout << "Demo stopped with an error: " << error.what() << "\n";
+    } catch (const runtime_error& error) {
+        cout << "Demo stopped with an error: " << error.what() << "\n";
         return 1;
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "common/event_type.h"
+using namespace std;
 
 class FoodPost;
 

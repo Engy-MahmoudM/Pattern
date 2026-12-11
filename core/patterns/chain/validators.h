@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include "patterns/chain/validator.h"
+using namespace std;
 
 // Concrete Handler: rejects posts from donors that are not verified.
 class DonorVerifiedCheck : public Validator {
@@ -32,5 +33,4 @@ protected:
     ValidationResult checkOwnRule(const FoodPost& post, int now) const override;
 };
 
-// Links the five handlers above in order and returns the first one.
-std::shared_ptr<Validator> buildDefaultChain();
+shared_ptr<Validator> buildDefaultChain();
