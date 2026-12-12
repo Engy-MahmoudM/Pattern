@@ -1,10 +1,10 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/strategy/strategies.h"
+#include "test_helper.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/strategy/strategies.hpp"
 using namespace std;
 
 static shared_ptr<Receiver> makeReceiver(int id, const string& name, ReceiverType type,

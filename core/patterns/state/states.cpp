@@ -1,10 +1,10 @@
-#include "patterns/state/states.h"
+#include "patterns/state/states.hpp"
 #include <memory>
 #include <vector>
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/strategy/pickup_strategy.h"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/strategy/pickup_strategy.hpp"
 using namespace std;
 
 void PostState::publish(FoodPost&) { refuse("publish"); }

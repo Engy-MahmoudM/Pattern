@@ -1,6 +1,6 @@
 #pragma once
 #include <memory>
-#include "patterns/chain/validator.h"
+#include "patterns/chain/validator.hpp"
 using namespace std;
 
 // Concrete Handler: rejects posts from donors that are not verified.

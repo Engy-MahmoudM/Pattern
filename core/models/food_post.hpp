@@ -2,8 +2,8 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "models/claim_request.h"
-#include "models/post_data.h"
+#include "models/claim_request.hpp"
+#include "models/post_data.hpp"
 using namespace std;
 
 class Donor;

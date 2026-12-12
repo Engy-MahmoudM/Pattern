@@ -1,5 +1,5 @@
-#include "common/clock.h"
-#include "common/errors.h"
+#include "common/clock.hpp"
+#include "common/errors.hpp"
 using namespace std;
 
 Clock::Clock() : nowMinutes_(0) {}

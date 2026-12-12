@@ -1,10 +1,10 @@
 #include <memory>
 #include <string>
-#include "test_helper.h"
-#include "common/errors.h"
-#include "patterns/decorator/pickup_options.h"
-#include "patterns/facade/surplus_service.h"
-#include "protocol/command_router.h"
+#include "test_helper.hpp"
+#include "common/errors.hpp"
+#include "patterns/decorator/pickup_options.hpp"
+#include "patterns/facade/surplus_service.hpp"
+#include "protocol/command_router.hpp"
 using namespace std;
 
 int main() {

@@ -2,9 +2,9 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "common/clock.h"
-#include "models/post_data.h"
-#include "models/users.h"
+#include "common/clock.hpp"
+#include "models/post_data.hpp"
+#include "models/users.hpp"
 using namespace std;
 
 class FoodPost;

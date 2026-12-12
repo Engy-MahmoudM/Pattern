@@ -1,6 +1,6 @@
-#include "protocol/protocol_text.h"
+#include "protocol/protocol_text.hpp"
 #include <cstddef>
-#include "common/errors.h"
+#include "common/errors.hpp"
 using namespace std;
 
 vector<string> splitFields(const string& line, char separator) {

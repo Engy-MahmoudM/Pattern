@@ -1,14 +1,14 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/adapter/channels.h"
-#include "patterns/adapter/fake_services.h"
-#include "patterns/facade/surplus_service.h"
-#include "patterns/observer/post_board.h"
-#include "protocol/command_router.h"
+#include "test_helper.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/adapter/channels.hpp"
+#include "patterns/adapter/fake_services.hpp"
+#include "patterns/facade/surplus_service.hpp"
+#include "patterns/observer/post_board.hpp"
+#include "protocol/command_router.hpp"
 using namespace std;
 
 static shared_ptr<FoodPost> soup(const shared_ptr<Donor>& donor) {

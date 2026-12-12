@@ -1,8 +1,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "common/errors.h"
-#include "patterns/facade/surplus_service.h"
+#include "common/errors.hpp"
+#include "patterns/facade/surplus_service.hpp"
 using namespace std;
 
 // Ids of the sample users, so each demo step can refer to them by name.

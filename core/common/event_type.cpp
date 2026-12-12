@@ -1,4 +1,4 @@
-#include "common/event_type.h"
+#include "common/event_type.hpp"
 using namespace std;
 
 string eventName(EventType event) {

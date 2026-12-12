@@ -1,8 +1,8 @@
-#include "protocol/command_router.h"
+#include "protocol/command_router.hpp"
 #include <stdexcept>
-#include "common/errors.h"
-#include "patterns/facade/surplus_service.h"
-#include "protocol/protocol_text.h"
+#include "common/errors.hpp"
+#include "patterns/facade/surplus_service.hpp"
+#include "protocol/protocol_text.hpp"
 using namespace std;
 
 static void addLines(const string& prefix, const vector<string>& texts,

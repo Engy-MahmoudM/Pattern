@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <string>
-#include "patterns/adapter/notification_channel.h"
+#include "patterns/adapter/notification_channel.hpp"
 using namespace std;
 
 class FakeSmsApi;

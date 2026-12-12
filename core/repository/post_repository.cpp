@@ -1,6 +1,6 @@
-#include "repository/post_repository.h"
-#include "common/errors.h"
-#include "models/food_post.h"
+#include "repository/post_repository.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
 using namespace std;
 
 void PostRepository::add(const shared_ptr<FoodPost>& post) {

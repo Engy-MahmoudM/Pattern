@@ -1,5 +1,5 @@
-#include "patterns/adapter/channels.h"
-#include "patterns/adapter/fake_services.h"
+#include "patterns/adapter/channels.hpp"
+#include "patterns/adapter/fake_services.hpp"
 using namespace std;
 
 SmsChannel::SmsChannel(const shared_ptr<FakeSmsApi>& api) : api_(api) {}

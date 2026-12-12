@@ -93,24 +93,24 @@ The cost of five change requests (CR1-CR5) before and after is in `docs/change_r
 
 | Pattern | Role | Class | File |
 |---|---|---|---|
-| Factory | Creator | `PostFactory` | `core/patterns/factory/post_factory.h` |
-| | Product / Concrete Products | `FoodPost` / `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h` |
-| State | Context | `FoodPost` | `core/models/food_post.h` |
+| Factory | Creator | `PostFactory` | `core/patterns/factory/post_factory.hpp` |
+| | Product / Concrete Products | `FoodPost` / `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.hpp` |
+| State | Context | `FoodPost` | `core/models/food_post.hpp` |
 | | State / Concrete States | `PostState` / `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState` | `core/patterns/state/` |
-| Observer | Subject | `PostBoard` | `core/patterns/observer/post_board.h` |
-| | Observer / Concrete Observers | `Observer` / `Donor`, `Receiver` (via `User`) | `observer.h`, `core/models/users.h` |
+| Observer | Subject | `PostBoard` | `core/patterns/observer/post_board.hpp` |
+| | Observer / Concrete Observers | `Observer` / `Donor`, `Receiver` (via `User`) | `observer.hpp`, `core/models/users.hpp` |
 | Strategy | Strategy / Concrete Strategies | `PickupStrategy` / `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst` | `core/patterns/strategy/` |
 | | Context | `LiveState::resolveClaims` (strategy chosen by the Facade) | `core/patterns/state/states.cpp` |
 | Chain | Handler / Concrete Handlers | `Validator` / `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, `AllergenCheck` | `core/patterns/chain/` |
 | | Client | `SurplusService` | `core/patterns/facade/surplus_service.cpp` |
-| Facade | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h` |
+| Facade | Facade | `SurplusService` | `core/patterns/facade/surplus_service.hpp` |
 | | Subsystems | `PostFactory`, chain, `PostRepository`, `PostBoard`, `PickupStrategy`, `Clock` | various |
-| Decorator | Component / Concrete Component | `PickupService` / `BasicPickup` | `core/patterns/decorator/pickup_service.h` |
+| Decorator | Component / Concrete Component | `PickupService` / `BasicPickup` | `core/patterns/decorator/pickup_service.hpp` |
 | | Decorator / Concrete Decorators | `PickupOption` / `DeliveryOption`, `RefrigeratedOption` | `core/patterns/decorator/` |
 | Command | Command / Concrete Commands | `Command` / `ResolveClaimsCommand`, `CancelClaimCommand` | `core/patterns/command/` |
-| | Invoker / Receiver | `CommandHistory` / `FoodPost` + `PostBoard` | `command_history.h`, `food_post.h` |
+| | Invoker / Receiver | `CommandHistory` / `FoodPost` + `PostBoard` | `command_history.hpp`, `food_post.hpp` |
 | Adapter | Target / Adapters | `NotificationChannel` / `SmsChannel`, `WhatsAppChannel`, `EmailChannel` | `core/patterns/adapter/` |
-| | Adaptees | `FakeSmsApi`, `FakeWhatsAppApi`, `FakeEmailApi` | `core/patterns/adapter/fake_services.h` |
+| | Adaptees | `FakeSmsApi`, `FakeWhatsAppApi`, `FakeEmailApi` | `core/patterns/adapter/fake_services.hpp` |
 
 ## 6. UML Class Diagrams
 

@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <vector>
-#include "patterns/observer/observer.h"
+#include "patterns/observer/observer.hpp"
 using namespace std;
 
 // Subject (Observer pattern): keeps a list of observers and sends them events.

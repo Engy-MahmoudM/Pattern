@@ -1,5 +1,5 @@
-#include "patterns/command/command_history.h"
-#include "common/errors.h"
+#include "patterns/command/command_history.hpp"
+#include "common/errors.hpp"
 using namespace std;
 
 void CommandHistory::run(const shared_ptr<Command>& command) {

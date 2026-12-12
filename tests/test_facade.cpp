@@ -1,8 +1,8 @@
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "common/errors.h"
-#include "patterns/facade/surplus_service.h"
+#include "test_helper.hpp"
+#include "common/errors.hpp"
+#include "patterns/facade/surplus_service.hpp"
 using namespace std;
 
 static vector<string> listOf(const string& value) {

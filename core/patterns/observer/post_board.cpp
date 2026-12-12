@@ -1,4 +1,4 @@
-#include "patterns/observer/post_board.h"
+#include "patterns/observer/post_board.hpp"
 using namespace std;
 
 void PostBoard::subscribe(const shared_ptr<Observer>& observer) {

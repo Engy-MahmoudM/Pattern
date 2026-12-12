@@ -1,8 +1,8 @@
 #pragma once
 #include <memory>
 #include <vector>
-#include "models/claim_request.h"
-#include "patterns/command/command.h"
+#include "models/claim_request.hpp"
+#include "patterns/command/command.hpp"
 using namespace std;
 
 class FoodPost;

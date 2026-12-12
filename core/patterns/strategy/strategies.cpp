@@ -1,7 +1,7 @@
-#include "patterns/strategy/strategies.h"
+#include "patterns/strategy/strategies.hpp"
 #include <cstddef>
-#include "models/food_post.h"
-#include "models/users.h"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
 using namespace std;
 
 static bool isEarlier(const ClaimRequest& a, const ClaimRequest& b) {

@@ -1,10 +1,10 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/observer/post_board.h"
+#include "test_helper.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/observer/post_board.hpp"
 using namespace std;
 
 // Test-only Concrete Observer: counts every event it receives.

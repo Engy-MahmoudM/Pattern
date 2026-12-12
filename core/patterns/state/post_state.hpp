@@ -2,7 +2,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "models/claim_request.h"
+#include "models/claim_request.hpp"
 using namespace std;
 
 class FoodPost;

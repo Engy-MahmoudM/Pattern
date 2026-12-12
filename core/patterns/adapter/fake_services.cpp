@@ -1,4 +1,4 @@
-#include "patterns/adapter/fake_services.h"
+#include "patterns/adapter/fake_services.hpp"
 using namespace std;
 
 void FakeSmsApi::sendSms(const string& phoneNumber, const string& text) {

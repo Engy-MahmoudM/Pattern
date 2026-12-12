@@ -1,7 +1,7 @@
-#include "patterns/factory/post_factory.h"
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "models/post_data.h"
+#include "patterns/factory/post_factory.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "models/post_data.hpp"
 using namespace std;
 
 shared_ptr<FoodPost> PostFactory::createPost(int id, const shared_ptr<Donor>& donor,

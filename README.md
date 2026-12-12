@@ -34,7 +34,7 @@ Patterns: **Tier 1:** Factory, State, Observer, Strategy, Chain of Responsibilit
 | `gui/` | `main.py`, `backend_client.py`, `theme.py` (colours, fonts, styles), `sidebar.py`, `tabs/` (Users, Donor, Receiver, Board, Time and rules) |
 | `docs/` | `walkthrough.md` (one section per build step), `change_requests.md`, `report_draft.md`, `uml/` (Mermaid), `screenshots/`, `contribution_notes.md` |
 
-Suggested reading order: `baseline_before/messy_version.cpp`, then `core/models/food_post.h`, then
+Suggested reading order: `baseline_before/messy_version.cpp`, then `core/models/food_post.hpp`, then
 the patterns in build order (factory, state, chain, observer, strategy), then
 `core/patterns/facade/surplus_service.cpp`, then `core/protocol/command_router.cpp`, then `gui/main.py`.
 

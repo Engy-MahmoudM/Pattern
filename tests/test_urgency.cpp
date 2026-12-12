@@ -1,7 +1,7 @@
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "patterns/facade/surplus_service.h"
+#include "test_helper.hpp"
+#include "patterns/facade/surplus_service.hpp"
 using namespace std;
 
 static vector<string> listOf(const string& value) {

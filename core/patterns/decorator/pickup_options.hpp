@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <string>
-#include "patterns/decorator/pickup_service.h"
+#include "patterns/decorator/pickup_service.hpp"
 using namespace std;
 
 // Concrete Decorator: a driver brings the food to the receiver (+3 points).

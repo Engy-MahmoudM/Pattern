@@ -1,10 +1,10 @@
-#include "patterns/facade/surplus_service.h"
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "patterns/adapter/channels.h"
-#include "patterns/adapter/fake_services.h"
-#include "patterns/command/command_history.h"
-#include "patterns/decorator/pickup_options.h"
+#include "patterns/facade/surplus_service.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "patterns/adapter/channels.hpp"
+#include "patterns/adapter/fake_services.hpp"
+#include "patterns/command/command_history.hpp"
+#include "patterns/decorator/pickup_options.hpp"
 using namespace std;
 
 void SurplusService::addOption(int postId, const string& optionName) {

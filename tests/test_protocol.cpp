@@ -1,8 +1,8 @@
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "patterns/facade/surplus_service.h"
-#include "protocol/command_router.h"
+#include "test_helper.hpp"
+#include "patterns/facade/surplus_service.hpp"
+#include "protocol/command_router.hpp"
 using namespace std;
 
 static string ask(CommandRouter& router, const string& line) {

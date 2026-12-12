@@ -1,8 +1,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "patterns/facade/surplus_service.h"
-#include "protocol/command_router.h"
+#include "patterns/facade/surplus_service.hpp"
+#include "protocol/command_router.hpp"
 using namespace std;
 
 int main() {

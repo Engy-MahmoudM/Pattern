@@ -1,9 +1,9 @@
 #include <memory>
 #include <string>
-#include "test_helper.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/chain/validators.h"
+#include "test_helper.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/chain/validators.hpp"
 using namespace std;
 
 // Test-only Concrete Handler: pretends a photo is missing when the title says so.

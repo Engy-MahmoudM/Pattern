@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
-#include "patterns/strategy/pickup_strategy.h"
+#include "patterns/strategy/pickup_strategy.hpp"
 using namespace std;
 
 // Concrete Strategy: picks the earliest request (smallest requestedAt).

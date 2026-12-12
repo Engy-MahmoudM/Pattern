@@ -1,7 +1,7 @@
-#include "patterns/chain/validators.h"
+#include "patterns/chain/validators.hpp"
 #include <string>
-#include "models/food_post.h"
-#include "models/users.h"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
 using namespace std;
 
 void Validator::setNext(const shared_ptr<Validator>& next) {

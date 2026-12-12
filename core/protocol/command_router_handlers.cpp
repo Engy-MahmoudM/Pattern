@@ -1,7 +1,7 @@
-#include "protocol/command_router.h"
-#include "common/errors.h"
-#include "patterns/facade/surplus_service.h"
-#include "protocol/protocol_text.h"
+#include "protocol/command_router.hpp"
+#include "common/errors.hpp"
+#include "patterns/facade/surplus_service.hpp"
+#include "protocol/protocol_text.hpp"
 using namespace std;
 
 static ReceiverType parseReceiverType(const string& field) {

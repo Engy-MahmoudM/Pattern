@@ -1,6 +1,6 @@
-#include "models/users.h"
-#include "models/food_post.h"
-#include "patterns/adapter/notification_channel.h"
+#include "models/users.hpp"
+#include "models/food_post.hpp"
+#include "patterns/adapter/notification_channel.hpp"
 using namespace std;
 
 string receiverTypeName(ReceiverType type) {

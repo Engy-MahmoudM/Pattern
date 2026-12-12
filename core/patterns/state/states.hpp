@@ -1,5 +1,5 @@
 #pragma once
-#include "patterns/state/post_state.h"
+#include "patterns/state/post_state.hpp"
 using namespace std;
 
 // Concrete State: created but not yet checked and published.

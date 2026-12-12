@@ -1,9 +1,9 @@
 #include <string>
-#include "patterns/facade/surplus_service.h"
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "patterns/strategy/pickup_strategy.h"
-#include "repository/post_repository.h"
+#include "patterns/facade/surplus_service.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "patterns/strategy/pickup_strategy.hpp"
+#include "repository/post_repository.hpp"
 using namespace std;
 
 shared_ptr<Donor> SurplusService::findDonor(int id) const {

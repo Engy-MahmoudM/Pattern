@@ -2,7 +2,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "patterns/observer/observer.h"
+#include "patterns/observer/observer.hpp"
 using namespace std;
 
 class NotificationChannel;

@@ -1,4 +1,4 @@
-#include "patterns/decorator/pickup_options.h"
+#include "patterns/decorator/pickup_options.hpp"
 using namespace std;
 
 string BasicPickup::describe() const {

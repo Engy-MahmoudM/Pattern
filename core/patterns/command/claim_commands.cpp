@@ -1,8 +1,8 @@
-#include "patterns/command/claim_commands.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/observer/post_board.h"
-#include "patterns/strategy/pickup_strategy.h"
+#include "patterns/command/claim_commands.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/observer/post_board.hpp"
+#include "patterns/strategy/pickup_strategy.hpp"
 using namespace std;
 
 ResolveClaimsCommand::ResolveClaimsCommand(const shared_ptr<FoodPost>& post,

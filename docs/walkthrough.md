@@ -7,17 +7,17 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 ### Step 1: Skeleton, CMake, common utilities
 - **What was built:**
   - `CMakeLists.txt`: C++17, warnings on (`-Wall -Wextra` or `/W4` on MSVC), one static library `savr_core`, a test loop.
-  - `core/common/errors.h`: `ValidationError`, `InvalidActionError`, `NotFoundError` (all derive from `std::runtime_error`).
-  - `core/common/clock.h/.cpp`: simulated clock in whole minutes (`now()`, `advance()`).
-  - `core/common/event_type.h/.cpp`: `enum class EventType` and `eventName()`.
-  - `tests/test_helper.h`: `check(condition, message)` prints PASS/FAIL and counts failures.
+  - `core/common/errors.hpp`: `ValidationError`, `InvalidActionError`, `NotFoundError` (all derive from `std::runtime_error`).
+  - `core/common/clock.hpp/.cpp`: simulated clock in whole minutes (`now()`, `advance()`).
+  - `core/common/event_type.hpp/.cpp`: `enum class EventType` and `eventName()`.
+  - `tests/test_helper.hpp`: `check(condition, message)` prints PASS/FAIL and counts failures.
   - `.gitignore`, `README.md` stub, empty folder skeleton.
 - **Pattern roles:** none yet (infrastructure step).
 
   | Role | Class | File |
   |---|---|---|
-  | (shared utility) | `Clock` | `core/common/clock.h` |
-  | (shared utility) | `ValidationError`, `InvalidActionError`, `NotFoundError` | `core/common/errors.h` |
+  | (shared utility) | `Clock` | `core/common/clock.hpp` |
+  | (shared utility) | `ValidationError`, `InvalidActionError`, `NotFoundError` | `core/common/errors.hpp` |
 - **Design problem it solves:** the messy baseline mixes error printing and time handling into every method. Here errors become one family of exceptions and time becomes one small object, so later classes can share them.
 - **How it works:** `Clock` is just an integer that only moves forward. It is owned by the Facade (not a Singleton) so each test can make a fresh clock.
   ```cpp
@@ -62,25 +62,25 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 3: Domain models and PostRepository
 - **What was built:**
-  - `core/models/users.h/.cpp`: `User` (id, name, area, x, y, inbox), `Donor` (business name, verified), `Receiver` (type, wanted areas/types).
-  - `core/models/food_post.h/.cpp`: abstract `FoodPost` plus the four food types `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce`.
-  - `core/models/post_data.h`: plain input struct for the Factory. `core/models/claim_request.h`: one claim request.
-  - `core/repository/post_repository.h/.cpp`: stores and finds posts.
+  - `core/models/users.hpp/.cpp`: `User` (id, name, area, x, y, inbox), `Donor` (business name, verified), `Receiver` (type, wanted areas/types).
+  - `core/models/food_post.hpp/.cpp`: abstract `FoodPost` plus the four food types `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce`.
+  - `core/models/post_data.hpp`: plain input struct for the Factory. `core/models/claim_request.hpp`: one claim request.
+  - `core/repository/post_repository.hpp/.cpp`: stores and finds posts.
   - `tests/test_models.cpp`: 10 checks.
 - **Pattern roles:** the Factory's products are created here (the Factory itself comes in step 4).
 
   | Role | Class | File |
   |---|---|---|
-  | Product (abstract) | `FoodPost` | `core/models/food_post.h` |
-  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h/.cpp` |
-  | Repository (no pattern) | `PostRepository` | `core/repository/post_repository.h` |
+  | Product (abstract) | `FoodPost` | `core/models/food_post.hpp` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.hpp/.cpp` |
+  | Repository (no pattern) | `PostRepository` | `core/repository/post_repository.hpp` |
 - **Design problem it solves:** in the baseline, shelf life, default unit, display text and the allergen rule were each an if/else on a `postType` string. Here each food type is a class that answers those questions itself (`maxShelfMinutes()`, `defaultUnit()`, `describe()`, `needsAllergenList()`).
 - **How it works:** `FoodPost` holds the shared data; the subclasses only answer type-specific questions. Example:
   ```cpp
   int Produce::maxShelfMinutes() const { return 2880; }
   bool Produce::needsAllergenList() const { return false; }   // the only type without an allergen list
   ```
-- **Low coupling / high cohesion:** `PostRepository` has exactly one job (store/find). `food_post.h` only *forward-declares* `Donor` and `Receiver`; `food_post.cpp` includes the real `users.h`.
+- **Low coupling / high cohesion:** `PostRepository` has exactly one job (store/find). `food_post.hpp` only *forward-declares* `Donor` and `Receiver`; `food_post.cpp` includes the real `users.hpp`.
 - **Assumptions:** the inbox lives in `User` (both donors and receivers get messages). An empty wanted-areas/types list means "anything". `User` inherits `Observer` only from step 7, when the Observer interface exists.
 - **Open-closed proof:** see step 4 (adding a type = one new class + one line in the factory).
 - **Test result:** `test_models`: 10 PASS, 0 FAIL. `ctest`: 1/1 passed. 0 warnings.
@@ -89,15 +89,15 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 4: Factory
 - **What was built:**
-  - `core/patterns/factory/post_factory.h/.cpp`: `PostFactory::createPost(id, donor, data, now)`.
+  - `core/patterns/factory/post_factory.hpp/.cpp`: `PostFactory::createPost(id, donor, data, now)`.
   - `tests/test_factory.cpp`: 15 checks (4 types x 3 checks, produce allergen rule, describe, unknown type).
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Creator | `PostFactory` | `core/patterns/factory/post_factory.h` |
-  | Product (abstract) | `FoodPost` | `core/models/food_post.h` |
-  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.h/.cpp` |
+  | Creator | `PostFactory` | `core/patterns/factory/post_factory.hpp` |
+  | Product (abstract) | `FoodPost` | `core/models/food_post.hpp` |
+  | Concrete Products | `CookedMeal`, `BakeryItem`, `PackagedFood`, `Produce` | `core/models/food_post.hpp/.cpp` |
 - **Design problem it solves:** the baseline checked the `postType` string in six places. Adding "produce" meant finding and editing all six. Now the string is looked at exactly once, when the object is created.
 - **How it works:** the caller passes a `PostData` with `postType = "bakery"`; the factory turns the string into the right class, and from then on nobody needs the string again:
   ```cpp
@@ -107,25 +107,25 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   ...
   throw ValidationError("Unknown post type: " + data.postType);
   ```
-- **Low coupling / high cohesion:** `post_factory.h` only forward-declares `FoodPost`, `Donor` and `PostData`; callers get back a `shared_ptr<FoodPost>` (the abstract type), never a concrete class.
+- **Low coupling / high cohesion:** `post_factory.hpp` only forward-declares `FoodPost`, `Donor` and `PostData`; callers get back a `shared_ptr<FoodPost>` (the abstract type), never a concrete class.
 - **Open-closed proof:** to add a "frozen" type: one new subclass `FrozenFood` (new code) + one `if (data.postType == "frozen")` branch in `createPost`. No other file changes: the validators, the facade and the GUI keep working because they only call virtual methods.
 - **Test result:** `test_factory`: 15 PASS, 0 FAIL. `ctest`: 2/2 passed. 0 warnings.
 - **Likely discussion question:** *Where is the only if/else on type?* In `PostFactory::createPost`. Everything else (shelf life, unit, allergen rule, text) is a virtual method answered by the product subclass.
 
 ### Step 5: State
 - **What was built:**
-  - `core/patterns/state/post_state.h`: abstract `PostState` (default: every action is refused).
-  - `core/patterns/state/states.h/.cpp`: `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState`.
-  - `core/models/food_post.h/.cpp`: `FoodPost` now holds `state_` and forwards `publish`, `requestClaim`, `resolveClaims`, `cancelClaim`, `confirmPickup`, `expire`.
-  - `core/patterns/strategy/pickup_strategy.h`: the abstract `PickupStrategy`, needed now because `resolveClaims` takes one (concrete strategies come in step 8).
+  - `core/patterns/state/post_state.hpp`: abstract `PostState` (default: every action is refused).
+  - `core/patterns/state/states.hpp/.cpp`: `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState`.
+  - `core/models/food_post.hpp/.cpp`: `FoodPost` now holds `state_` and forwards `publish`, `requestClaim`, `resolveClaims`, `cancelClaim`, `confirmPickup`, `expire`.
+  - `core/patterns/strategy/pickup_strategy.hpp`: the abstract `PickupStrategy`, needed now because `resolveClaims` takes one (concrete strategies come in step 8).
   - `tests/test_state.cpp`: 19 checks.
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Context | `FoodPost` | `core/models/food_post.h` |
-  | State (abstract) | `PostState` | `core/patterns/state/post_state.h` |
-  | Concrete States | `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState` | `core/patterns/state/states.h/.cpp` |
+  | Context | `FoodPost` | `core/models/food_post.hpp` |
+  | State (abstract) | `PostState` | `core/patterns/state/post_state.hpp` |
+  | Concrete States | `DraftState`, `LiveState`, `ReservedState`, `PickedUpState`, `ExpiredState` | `core/patterns/state/states.hpp/.cpp` |
 - **Design problem it solves:** in the baseline, `status` was a string and `publish`, `claim`, `resolve`, `cancel`, `pickup` each began with if/else on it. Nothing stopped a new method from forgetting a check (e.g. claiming an expired post). Now each state class lists exactly the actions it allows; everything else is refused in one place.
 - **How it works:** the base `PostState` refuses everything (`"Cannot claim: post is Expired"`). A concrete state overrides only its legal actions and moves the post on with `setState`. `FoodPost` copies the pointer before calling, because the state replaces itself mid-call:
   ```cpp
@@ -138,7 +138,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
       post.addHistory("Published");                  // uses post only, never this
   }
   ```
-- **Low coupling / high cohesion:** `post_state.h` only forward-declares `FoodPost` and `PickupStrategy`; `states.cpp` includes the real headers. States never print and never raise events; that is the Facade's job (step 9). The Facade will ask `isOpen()` / `acceptsClaims()` instead of comparing state names.
+- **Low coupling / high cohesion:** `post_state.hpp` only forward-declares `FoodPost` and `PickupStrategy`; `states.cpp` includes the real headers. States never print and never raise events; that is the Facade's job (step 9). The Facade will ask `isOpen()` / `acceptsClaims()` instead of comparing state names.
 - **Assumptions:** resolving with no requests and a second request by the same receiver both throw `InvalidActionError`.
 - **Open-closed proof:** CR5 "On Hold": add `OnHoldState` (new class) and one override in the state that leads to it (e.g. a `hold()` action in `LiveState`). No if/else elsewhere changes, because other states already refuse unknown actions by default.
 - **Test result:** `test_state`: 19 PASS, 0 FAIL (all 8 table rows + 9 illegal-action/edge checks + history). `ctest`: 3/3 passed. 0 warnings.
@@ -146,15 +146,15 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 6: Chain of Responsibility
 - **What was built:**
-  - `core/patterns/chain/validator.h`: `ValidationResult {ok, reason}` and the abstract `Validator` (`setNext`, `addToEnd`, `check`, protected `checkOwnRule`).
-  - `core/patterns/chain/validators.h/.cpp`: five handlers + `buildDefaultChain()`.
+  - `core/patterns/chain/validator.hpp`: `ValidationResult {ok, reason}` and the abstract `Validator` (`setNext`, `addToEnd`, `check`, protected `checkOwnRule`).
+  - `core/patterns/chain/validators.hpp/.cpp`: five handlers + `buildDefaultChain()`.
   - `tests/test_chain.cpp`: 12 checks.
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Handler (abstract) | `Validator` | `core/patterns/chain/validator.h` |
-  | Concrete Handlers | `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, `AllergenCheck` | `core/patterns/chain/validators.h/.cpp` |
+  | Handler (abstract) | `Validator` | `core/patterns/chain/validator.hpp` |
+  | Concrete Handlers | `DonorVerifiedCheck`, `QuantityCheck`, `ExpiryTimeCheck`, `ShelfLifeCheck`, `AllergenCheck` | `core/patterns/chain/validators.hpp/.cpp` |
   | Client | `SurplusService` (step 9) calls `chain->check(post, now)` | `core/patterns/facade/surplus_service.cpp` |
 - **Design problem it solves:** the baseline had one ~40-line `validate()` with nested if/else. Adding a rule meant editing it and risking the other rules. Now each rule is a small class, and the chain is assembled in one function.
 - **How it works:** `check()` runs this handler's own rule; on failure it stops and returns the reason, otherwise it passes the post to `next_`:
@@ -172,17 +172,17 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 7: Observer
 - **What was built:**
-  - `core/patterns/observer/observer.h`: abstract `Observer` with `wants(event, post)` and `update(event, post)`.
-  - `core/patterns/observer/post_board.h/.cpp`: `PostBoard` with `subscribe`, `unsubscribe`, `publishEvent`.
-  - `core/models/users.h/.cpp`: `User` now inherits `Observer`; `Donor` and `Receiver` implement `wants`/`update` (messages go to the inbox).
+  - `core/patterns/observer/observer.hpp`: abstract `Observer` with `wants(event, post)` and `update(event, post)`.
+  - `core/patterns/observer/post_board.hpp/.cpp`: `PostBoard` with `subscribe`, `unsubscribe`, `publishEvent`.
+  - `core/models/users.hpp/.cpp`: `User` now inherits `Observer`; `Donor` and `Receiver` implement `wants`/`update` (messages go to the inbox).
   - `tests/test_observer.cpp`: 12 checks.
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Subject | `PostBoard` | `core/patterns/observer/post_board.h` |
-  | Observer (abstract) | `Observer` | `core/patterns/observer/observer.h` |
-  | Concrete Observers | `Receiver`, `Donor` (via abstract `User`) | `core/models/users.h/.cpp` |
+  | Subject | `PostBoard` | `core/patterns/observer/post_board.hpp` |
+  | Observer (abstract) | `Observer` | `core/patterns/observer/observer.hpp` |
+  | Concrete Observers | `Receiver`, `Donor` (via abstract `User`) | `core/models/users.hpp/.cpp` |
 - **Design problem it solves:** the baseline printed `"SMS sent to ..."` inside `claim`, `resolve` and `cancel`. Every new listener (a donor alert, a log, WhatsApp) meant editing those methods. Now the actions just raise an event; whoever is interested decides for itself.
 - **How it works:** the board loops over its observers and asks each one whether it wants the event; the filter lives in the observer:
   ```cpp
@@ -191,24 +191,24 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   }
   ```
   Receiver filters: `PostLive`/`ClaimCancelled` need matching area AND type; `PostUrgent` needs only the type; `PostReserved` only for the winner. Donor filter: only its own posts, and only Reserved / PickedUp / Expired.
-- **Low coupling / high cohesion:** `PostBoard` includes only `observer.h`; it has never heard of `Receiver` or `Donor`. `observer.h` forward-declares `FoodPost`, so models -> observer is an abstract-only dependency (allowed by section 8).
+- **Low coupling / high cohesion:** `PostBoard` includes only `observer.hpp`; it has never heard of `Receiver` or `Donor`. `observer.hpp` forward-declares `FoodPost`, so models -> observer is an abstract-only dependency (allowed by section 8).
 - **Open-closed proof:** the test's `CountingObserver` subscribes and receives events with zero changes to `PostBoard`. A real new listener (e.g. an audit log) is one new class + one `subscribe(...)` line where the Facade wires things up.
 - **Test result:** `test_observer`: 12 PASS, 0 FAIL. `ctest`: 5/5 passed. 0 warnings.
 - **Likely discussion question:** *Who is the Subject and who are the Observers? How would you add a listener?* `PostBoard` is the Subject; `Receiver` and `Donor` are Observers. To add a listener, write a class that implements `wants` and `update` and subscribe it; the board does not change.
 
 ### Step 8: Strategy
 - **What was built:**
-  - `core/patterns/strategy/strategies.h/.cpp`: `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst`.
-  - `core/patterns/strategy/pickup_strategy.h`: unchanged (the abstract `PickupStrategy` already existed since step 5).
+  - `core/patterns/strategy/strategies.hpp/.cpp`: `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst`.
+  - `core/patterns/strategy/pickup_strategy.hpp`: unchanged (the abstract `PickupStrategy` already existed since step 5).
   - `tests/test_strategy.cpp`: 11 checks.
   - `CMakeLists.txt`: `strategy` added to `TEST_NAMES`.
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Strategy (abstract) | `PickupStrategy` | `core/patterns/strategy/pickup_strategy.h` |
-  | Concrete Strategies | `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst` | `core/patterns/strategy/strategies.h/.cpp` |
-  | Context | `FoodPost::resolveClaims` (via `LiveState::resolveClaims`) | `core/models/food_post.h`, `core/patterns/state/states.cpp` |
+  | Strategy (abstract) | `PickupStrategy` | `core/patterns/strategy/pickup_strategy.hpp` |
+  | Concrete Strategies | `FirstComeFirstServed`, `CharityFirst`, `ClosestFirst` | `core/patterns/strategy/strategies.hpp/.cpp` |
+  | Context | `FoodPost::resolveClaims` (via `LiveState::resolveClaims`) | `core/models/food_post.hpp`, `core/patterns/state/states.cpp` |
   | Client that picks the strategy | `SurplusService::setStrategy` (step 9) | `core/patterns/facade/surplus_service.cpp` |
 - **Design problem it solves:** the baseline's `resolve` always took `requests[0]`, so "first come" was hard-coded. A charity-first or closest-first rule meant rewriting `resolve` and adding if/else for which rule is active. Now each rule is its own class, and the resolving code just calls `choose()`.
 - **How it works:** every strategy answers one question: "given these requests and this post, which index wins?" (or -1 if there are none). `LiveState::resolveClaims` calls `strategy.choose(...)` on the abstract type and never knows which rule it got. `ClosestFirst` compares squared distances, so no square root is needed:
@@ -220,7 +220,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   if (closer || tieButEarlier) { best = i; bestDistance = distance; }
   ```
   `CharityFirst` looks only at charities first; if none asked, it reuses `FirstComeFirstServed` instead of copying its loop.
-- **Low coupling / high cohesion:** `pickup_strategy.h` only forward-declares `FoodPost`; `states.cpp` includes only that abstract header, never `strategies.h`. So the State code cannot even see the concrete rules; only the Facade (step 9) will create them.
+- **Low coupling / high cohesion:** `pickup_strategy.hpp` only forward-declares `FoodPost`; `states.cpp` includes only that abstract header, never `strategies.hpp`. So the State code cannot even see the concrete rules; only the Facade (step 9) will create them.
 - **Assumptions:** ties use the rules in spec 10.4: equal `requestedAt` keeps the earlier list position; equal distance goes to the smaller `requestedAt`. Choosing a strategy by name (`FIRST_COME` etc.) happens in the Facade's `setStrategy` in step 9, not here.
 - **Open-closed proof:** a "LargestGroupFirst" rule = one new class implementing `choose` and `name` (new code) + one `if (name == "LARGEST_GROUP")` line in `SurplusService::setStrategy`. `FoodPost`, the states and the other strategies do not change.
 - **Test result:** `test_strategy`: 11 PASS, 0 FAIL (same 4 requests give Omar / Hope / Sara for the three strategies, -1 on empty x3, charity fallback, both tie rules, names, and a real `FoodPost` resolved through a `shared_ptr<PickupStrategy>` gives Hope). `ctest`: 6/6 passed. 0 warnings.
@@ -228,7 +228,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 9: Facade and console demo
 - **What was built:**
-  - `core/patterns/facade/surplus_service.h`: `SurplusService` plus the plain data types it hands out (`PostResult`, `PostFilter`, `PostSummary`, `UserSummary`, `SummaryStat`).
+  - `core/patterns/facade/surplus_service.hpp`: `SurplusService` plus the plain data types it hands out (`PostResult`, `PostFilter`, `PostSummary`, `UserSummary`, `SummaryStat`).
   - `core/patterns/facade/surplus_service.cpp`: registration, `postFood`, claim actions, `advanceTime`, `setStrategy`.
   - `core/patterns/facade/surplus_service_queries.cpp`: lookups and read-only getters (split off so each file stays near 150 lines).
   - `core/apps/demo_main.cpp`: the scripted demo (spec section 16, steps 1-8 and 10).
@@ -238,7 +238,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   | Role | Class | File |
   |---|---|---|
-  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h` |
+  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.hpp` |
   | Subsystems | `PostFactory`, validator chain (`buildDefaultChain`), `PostRepository`, `PostBoard`, current `PickupStrategy`, `Clock` | their own folders |
   | Clients | `demo_main.cpp` (now), `CommandRouter` (step 10) | `core/apps/`, `core/protocol/` |
 - **Design problem it solves:** in the baseline, `main` called create, validate, publish, store and notify by hand, and repeated those steps for every post. Every caller had to know every subsystem. Now a caller makes one call, `postFood(donorId, data)`, and the Facade runs the five steps in the right order.
@@ -254,7 +254,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   board_->publishEvent(EventType::PostLive, *post);  // 5. alert
   ```
   `advanceTime` moves the clock, then expires every open post whose `expiresAt` has passed and raises `PostExpired`.
-- **Low coupling / high cohesion:** `surplus_service.h` only *forward-declares* `PostFactory`, `Validator`, `PostRepository`, `PostBoard` and `PickupStrategy`. The getters return plain copies (`PostSummary`, `UserSummary`), never `FoodPost` objects. So the demo and the test include only the Facade header and cannot call `post->publish()` directly. Checked with `grep`: `core/apps/` and `tests/test_facade.cpp` include no factory, chain, state, observer or strategy header.
+- **Low coupling / high cohesion:** `surplus_service.hpp` only *forward-declares* `PostFactory`, `Validator`, `PostRepository`, `PostBoard` and `PickupStrategy`. The getters return plain copies (`PostSummary`, `UserSummary`), never `FoodPost` objects. So the demo and the test include only the Facade header and cannot call `post->publish()` directly. Checked with `grep`: `core/apps/` and `tests/test_facade.cpp` include no factory, chain, state, observer or strategy header.
 - **Assumptions:**
   - Registering a user also subscribes it to the board (demo step 1 "subscribe the receivers").
   - A post takes its area and x/y from its donor.
@@ -276,9 +276,9 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 10: Protocol router and server
 - **What was built:**
-  - `core/protocol/command_router.h/.cpp`: `CommandRouter::handleLine`, which splits a line and sends it to one of three small dispatchers (setup, claim, query commands).
+  - `core/protocol/command_router.hpp/.cpp`: `CommandRouter::handleLine`, which splits a line and sends it to one of three small dispatchers (setup, claim, query commands).
   - `core/protocol/command_router_handlers.cpp`: the commands that parse or format many fields (`REGISTER_*`, `POST_FOOD`, `LIST_POSTS`, `LIST_USERS`).
-  - `core/protocol/protocol_text.h/.cpp`: plain helpers `splitFields` (keeps empty fields), `parseList`, `parseNumber`, `parseFlag`, `expectArgs`, `flagText`.
+  - `core/protocol/protocol_text.hpp/.cpp`: plain helpers `splitFields` (keeps empty fields), `parseList`, `parseNumber`, `parseFlag`, `expectArgs`, `flagText`.
   - `core/apps/server_main.cpp`: the read, answer, print, flush loop.
   - `tests/test_protocol.cpp`: 26 checks.
   - `CMakeLists.txt`: new `server` target; `protocol` added to `TEST_NAMES`.
@@ -286,8 +286,8 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   | Role | Class | File |
   |---|---|---|
-  | Client of the Facade | `CommandRouter` | `core/protocol/command_router.h` |
-  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.h` |
+  | Client of the Facade | `CommandRouter` | `core/protocol/command_router.hpp` |
+  | Facade | `SurplusService` | `core/patterns/facade/surplus_service.hpp` |
   | (program entry, no pattern) | `server_main.cpp` | `core/apps/server_main.cpp` |
 - **Design problem it solves:** the GUI must not know any C++ class. If it called the core directly, every change in the core would break the GUI, and the GUI could only be written in C++. A text protocol means the GUI only knows command names such as `POST_FOOD|...`.
 - **How it works:** `handleLine` removes a trailing `\r`, splits on `|`, and lets each dispatcher check whether the command belongs to it. Every exception from the Facade becomes one `ERROR|message` line, and every answer ends with `END`:
@@ -302,13 +302,13 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
   out.push_back("END");
   ```
   `server_main.cpp` prints the lines and calls `std::cout.flush()` after each answer; without it the GUI would wait forever for `END`.
-- **Low coupling / high cohesion:** the router includes only the Facade header, `common/errors.h` and its own text helpers (checked with grep: no factory, chain, state, observer or strategy header in `core/protocol/` or `core/apps/`). The router does no input or output, so it is tested without a terminal; the server does no parsing.
+- **Low coupling / high cohesion:** the router includes only the Facade header, `common/errors.hpp` and its own text helpers (checked with grep: no factory, chain, state, observer or strategy header in `core/protocol/` or `core/apps/`). The router does no input or output, so it is tested without a terminal; the server does no parsing.
 - **Assumptions:**
   - A text field with a `|` in it cannot be told apart from an extra field, so it is rejected as "Wrong number of arguments for X".
   - Numbers are checked by hand, because `std::stoi` accepts `12abc` and throws a non-project exception.
   - A safety rejection from `POST_FOOD` is sent as `ERROR|<reason>`, as the spec's command table says.
   - `GET_INBOX` works for donor ids too.
-  - Files: the spec lists only `command_router.h/.cpp`. The handlers and text helpers are in two extra files so each stays near 150 lines.
+  - Files: the spec lists only `command_router.hpp/.cpp`. The handlers and text helpers are in two extra files so each stays near 150 lines.
 - **Open-closed proof:** replacing the GUI with another language needs no change in the C++ core, because the protocol stays the same. A new command needs one `else if` in a dispatcher, plus a Facade method if it is a new feature.
 - **Test result:** `test_protocol`: 26 PASS, 0 FAIL. It covers the full example session from section 11, receivers with comma lists and empty lists, claims, CHARITY_FIRST, pickup, history, the clock, users and the summary. It also covers the error rules: unknown command, wrong argument count, a pipe in text, a bad number, an unknown id, a safety rejection, a trailing `\r`, and QUIT. `ctest`: 8/8 passed, 0 warnings. Piping the example session into `build/Debug/server.exe` printed exactly the spec's answers, and the server stopped after `QUIT`.
 - **Likely discussion question:** *Why does the GUI not call the C++ classes directly?* Low coupling: the GUI only knows the text protocol, so it could be rewritten in C#, Java or a web page without touching the core. The core can also change inside, as long as the commands answer the same way.
@@ -332,7 +332,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Low coupling / high cohesion:** visible in `overall.mmd`. The GUI box has one arrow (to the server); the router has one arrow (to the Facade); only the Facade points at the subsystems.
 - **Open-closed proof:** see steps 4-10; each pattern has its own proof.
 - **Test result:** `ctest`: 8/8 passed (models, factory, state, chain, observer, strategy, facade, protocol). 0 warnings. `build/Debug/demo.exe` exits with 0 and prints the full flow. The diagrams were written by hand and have not been rendered by a tool yet. Preview them once before putting them in the report.
-- **Likely discussion question:** *Show low coupling and high cohesion in your code.* Coupling: `CommandRouter` includes only `surplus_service.h`, and `PostBoard` includes only the abstract `observer.h`. Cohesion: `PostRepository` only stores posts, and each validator checks exactly one rule.
+- **Likely discussion question:** *Show low coupling and high cohesion in your code.* Coupling: `CommandRouter` includes only `surplus_service.hpp`, and `PostBoard` includes only the abstract `observer.hpp`. Cohesion: `PostRepository` only stores posts, and each validator checks exactly one rule.
 
 ### Step 12: GUI part 1 (backend client, main window, Users tab, Board tab)
 - **What was built:**
@@ -409,7 +409,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 15: Urgency (F13) and impact summary (F17)
 - **What was built:**
-  - `core/patterns/facade/surplus_service.h/.cpp`:
+  - `core/patterns/facade/surplus_service.hpp/.cpp`:
     - `advanceTime` now also marks Live posts with 30 minutes or fewer left as urgent, writes a history line and raises `PostUrgent` once.
     - `resolveClaims` uses a fixed `ClosestFirst` (`urgentStrategy_`) for urgent posts.
   - `core/patterns/facade/surplus_service_queries.cpp`: `getSummary` adds two lines per donor (`mealsSaved: <donor>`, `postsExpired: <donor>`).
@@ -452,21 +452,21 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 16a: Decorator (Tier 2)
 - **What was built:**
-  - `core/patterns/decorator/pickup_service.h`: `PickupService` (abstract), `BasicPickup`, `PickupOption` (abstract decorator holding `inner_`).
-  - `core/patterns/decorator/pickup_options.h/.cpp`: `DeliveryOption` (+3), `RefrigeratedOption` (+2), and the bodies of `BasicPickup`/`PickupOption`.
-  - `core/models/food_post.h`: holds `pickupService_` with a getter and a setter, forward-declared only.
-  - `core/patterns/facade/surplus_service.h/.cpp`: every new post gets a `BasicPickup`. `addOption(postId, name)` wraps it and writes the result in the history.
-  - `core/protocol/command_router.h/.cpp`: new `runTier2Command` group with `ADD_OPTION|postId|DELIVERY or REFRIGERATED`.
+  - `core/patterns/decorator/pickup_service.hpp`: `PickupService` (abstract), `BasicPickup`, `PickupOption` (abstract decorator holding `inner_`).
+  - `core/patterns/decorator/pickup_options.hpp/.cpp`: `DeliveryOption` (+3), `RefrigeratedOption` (+2), and the bodies of `BasicPickup`/`PickupOption`.
+  - `core/models/food_post.hpp`: holds `pickupService_` with a getter and a setter, forward-declared only.
+  - `core/patterns/facade/surplus_service.hpp/.cpp`: every new post gets a `BasicPickup`. `addOption(postId, name)` wraps it and writes the result in the history.
+  - `core/protocol/command_router.hpp/.cpp`: new `runTier2Command` group with `ADD_OPTION|postId|DELIVERY or REFRIGERATED`.
   - `gui/tabs/board_tab.py`: **Delivery** and **Refrigerated** checkboxes and an **Add options** button.
   - `tests/test_decorator.cpp`: 9 checks.
 - **Pattern roles:**
 
   | Role | Class | File |
   |---|---|---|
-  | Component (abstract) | `PickupService` | `core/patterns/decorator/pickup_service.h` |
-  | Concrete Component | `BasicPickup` | `core/patterns/decorator/pickup_service.h` |
-  | Decorator (abstract) | `PickupOption` (holds `inner_`) | `core/patterns/decorator/pickup_service.h` |
-  | Concrete Decorators | `DeliveryOption`, `RefrigeratedOption` | `core/patterns/decorator/pickup_options.h` |
+  | Component (abstract) | `PickupService` | `core/patterns/decorator/pickup_service.hpp` |
+  | Concrete Component | `BasicPickup` | `core/patterns/decorator/pickup_service.hpp` |
+  | Decorator (abstract) | `PickupOption` (holds `inner_`) | `core/patterns/decorator/pickup_service.hpp` |
+  | Concrete Decorators | `DeliveryOption`, `RefrigeratedOption` | `core/patterns/decorator/pickup_options.hpp` |
   | Client | `SurplusService::addOption` | `core/patterns/facade/surplus_service.cpp` |
 - **Design problem it solves:** delivery and cold handling can be combined in any way. With subclasses you would need `DeliveryPickup`, `ColdPickup`, `DeliveryColdPickup`, and so on, doubling with every new option. With decorators, each option is one class and they stack.
 - **How it works:** a decorator *is* a `PickupService` and *has* a `PickupService`. It asks the wrapped one first, then adds its own part:
@@ -478,7 +478,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
       return inner_->effortPoints() + 3;
   }
   ```
-- **Low coupling / high cohesion:** `food_post.h` only forward-declares `PickupService`, so the models do not include the decorator folder. Only the Facade knows the concrete options.
+- **Low coupling / high cohesion:** `food_post.hpp` only forward-declares `PickupService`, so the models do not include the decorator folder. Only the Facade knows the concrete options.
 - **Assumptions:**
   - Options can be added only while the post is open (Live or Reserved); otherwise `Cannot add option: post is <state>`.
   - The protocol's `POST` line has a fixed format, so the decorated description is shown in the post's history (Board tab) instead of a new column.
@@ -495,12 +495,12 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 16b: Command (Tier 2)
 - **What was built:**
-  - `core/patterns/command/command.h`: `Command` (abstract) with `execute()` and `undo()`.
-  - `core/patterns/command/claim_commands.h/.cpp`: `ResolveClaimsCommand`, `CancelClaimCommand`.
-  - `core/patterns/command/command_history.h/.cpp`: `CommandHistory` (`run`, `undoLast`; a `std::vector` used as a stack).
-  - `core/patterns/state/post_state.h`, `states.h/.cpp`: two new state actions. `undoResolve` is allowed only in `ReservedState`, and `undoCancel` only in `LiveState`; every other state refuses them by default.
-  - `core/models/food_post.h/.cpp`: forwards `undoResolve()` and `undoCancel(...)` to the state, copying the pointer first like every other action.
-  - `core/patterns/facade/surplus_service.h/.cpp`: `resolveClaims` and `cancelClaim` now run through commands; new `undo()`.
+  - `core/patterns/command/command.hpp`: `Command` (abstract) with `execute()` and `undo()`.
+  - `core/patterns/command/claim_commands.hpp/.cpp`: `ResolveClaimsCommand`, `CancelClaimCommand`.
+  - `core/patterns/command/command_history.hpp/.cpp`: `CommandHistory` (`run`, `undoLast`; a `std::vector` used as a stack).
+  - `core/patterns/state/post_state.hpp`, `states.hpp/.cpp`: two new state actions. `undoResolve` is allowed only in `ReservedState`, and `undoCancel` only in `LiveState`; every other state refuses them by default.
+  - `core/models/food_post.hpp/.cpp`: forwards `undoResolve()` and `undoCancel(...)` to the state, copying the pointer first like every other action.
+  - `core/patterns/facade/surplus_service.hpp/.cpp`: `resolveClaims` and `cancelClaim` now run through commands; new `undo()`.
   - `core/protocol/command_router.cpp`: `UNDO`.
   - `gui/tabs/board_tab.py`: **Undo** button.
   - `tests/test_command.cpp`: 10 checks.
@@ -508,10 +508,10 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   | Role | Class | File |
   |---|---|---|
-  | Command (abstract) | `Command` | `core/patterns/command/command.h` |
-  | Concrete Commands | `ResolveClaimsCommand`, `CancelClaimCommand` | `core/patterns/command/claim_commands.h` |
-  | Invoker | `CommandHistory` | `core/patterns/command/command_history.h` |
-  | Receiver | `FoodPost` (its State checks each step) and `PostBoard` (alerts) | `core/models/food_post.h`, `core/patterns/observer/post_board.h` |
+  | Command (abstract) | `Command` | `core/patterns/command/command.hpp` |
+  | Concrete Commands | `ResolveClaimsCommand`, `CancelClaimCommand` | `core/patterns/command/claim_commands.hpp` |
+  | Invoker | `CommandHistory` | `core/patterns/command/command_history.hpp` |
+  | Receiver | `FoodPost` (its State checks each step) and `PostBoard` (alerts) | `core/models/food_post.hpp`, `core/patterns/observer/post_board.hpp` |
   | Client | `SurplusService` (creates the commands) | `core/patterns/facade/surplus_service.cpp` |
 - **Design problem it solves:** resolve and cancel were plain method calls, so nothing remembered what happened and nothing could be reversed. A command object stores what it needs to undo itself; for a cancel, that is the previous winner and the requests.
 - **How it works:** the Facade builds a command and gives it to the history. `execute` does the work and raises the alert, and `undo` reverses it silently:
@@ -547,10 +547,10 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
 ### Step 16c: Adapter (Tier 2), demo step 9 and Tier 2 UML
 - **What was built:**
-  - `core/patterns/adapter/fake_services.h/.cpp`: `FakeSmsApi::sendSms`, `FakeWhatsAppApi::postMessage`, `FakeEmailApi::deliver`. They only store messages in a vector, with no printing or network.
-  - `core/patterns/adapter/notification_channel.h`: `NotificationChannel` (abstract) with `send(contact, message)`.
-  - `core/patterns/adapter/channels.h/.cpp`: `SmsChannel`, `WhatsAppChannel`, `EmailChannel`.
-  - `core/models/users.h/.cpp`: `Receiver` holds an optional `channel_`. `update` writes to the inbox, then calls `channel_->send(...)`.
+  - `core/patterns/adapter/fake_services.hpp/.cpp`: `FakeSmsApi::sendSms`, `FakeWhatsAppApi::postMessage`, `FakeEmailApi::deliver`. They only store messages in a vector, with no printing or network.
+  - `core/patterns/adapter/notification_channel.hpp`: `NotificationChannel` (abstract) with `send(contact, message)`.
+  - `core/patterns/adapter/channels.hpp/.cpp`: `SmsChannel`, `WhatsAppChannel`, `EmailChannel`.
+  - `core/models/users.hpp/.cpp`: `Receiver` holds an optional `channel_`. `update` writes to the inbox, then calls `channel_->send(...)`.
   - `core/patterns/facade/surplus_service.*`: owns the three fake services, adds `setChannel(receiverId, name)`, and the summary counts `sentBySms`, `sentByWhatsApp` and `sentByEmail`.
   - `core/protocol/command_router.cpp`: `SET_CHANNEL|receiverId|SMS or WHATSAPP or EMAIL`.
   - `gui/tabs/receiver_tab.py`: an **Alert channel** dropdown and a **Set channel** button.
@@ -561,9 +561,9 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 
   | Role | Class | File |
   |---|---|---|
-  | Target (abstract) | `NotificationChannel` | `core/patterns/adapter/notification_channel.h` |
-  | Adapters | `SmsChannel`, `WhatsAppChannel`, `EmailChannel` | `core/patterns/adapter/channels.h` |
-  | Adaptees | `FakeSmsApi`, `FakeWhatsAppApi`, `FakeEmailApi` | `core/patterns/adapter/fake_services.h` |
+  | Target (abstract) | `NotificationChannel` | `core/patterns/adapter/notification_channel.hpp` |
+  | Adapters | `SmsChannel`, `WhatsAppChannel`, `EmailChannel` | `core/patterns/adapter/channels.hpp` |
+  | Adaptees | `FakeSmsApi`, `FakeWhatsAppApi`, `FakeEmailApi` | `core/patterns/adapter/fake_services.hpp` |
   | Client | `Receiver::update` | `core/models/users.cpp` |
 - **Design problem it solves:** the baseline wrote `std::cout << "SMS sent to ..."` inside `claim`, so adding WhatsApp meant editing every action (CR2). Now `Receiver` calls one method, `send(contact, message)`, and the adapter translates it for whichever service is behind it, each with its own method name and arguments.
 - **How it works:**
@@ -573,7 +573,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
       api_->deliver(contact, "Savr alert", message);
   }
   ```
-- **Low coupling / high cohesion:** `users.h` only forward-declares `NotificationChannel`, and `users.cpp` includes only the abstract `notification_channel.h`, never a concrete adapter or service. This is the same "abstract classes only" rule that section 8 gives for models -> observer. `PostBoard` did not change at all.
+- **Low coupling / high cohesion:** `users.hpp` only forward-declares `NotificationChannel`, and `users.cpp` includes only the abstract `notification_channel.hpp`, never a concrete adapter or service. This is the same "abstract classes only" rule that section 8 gives for models -> observer. `PostBoard` did not change at all.
 - **Assumptions:**
   - The contact passed to `send` is the receiver's name, because the project stores no phone numbers or e-mail addresses (no personal data).
   - Without a channel, alerts go to the inbox only.
@@ -609,7 +609,7 @@ Debug configuration, warning level `/W4` (MSVC's equivalent of `-Wall -Wextra`).
 - **Known deviations:**
   - `demo_main.cpp` is 188 lines and `surplus_service_queries.cpp` is 154 lines, a little over "about 150".
   - Test `main()` functions are longer than 25 lines because they are lists of checks.
-  - `food_post.cpp` includes the concrete `states.h`; it needs `DraftState` to start every post. This has been the case since step 5.
+  - `food_post.cpp` includes the concrete `states.hpp`; it needs `DraftState` to start every post. This has been the case since step 5.
   - The Facade and the router are split over more files than spec section 8 lists.
 - **Open-closed proof:** collected in `docs/change_requests.md`.
 - **Test result:** a fresh `git clone` of the repo into an empty folder, then `cmake -S . -B build` and `cmake --build build --config Debug`, gave 0 warnings. `ctest` passed 12/12, `demo.exe` ran the full flow, and the GUI checklist script passed 14/14 against that clone's own server. This was on the same machine; a check on a second machine is still needed for the Definition of Done.

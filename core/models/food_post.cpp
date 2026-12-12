@@ -1,6 +1,6 @@
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/state/states.h"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/state/states.hpp"
 using namespace std;
 
 FoodPost::FoodPost(int id, const shared_ptr<Donor>& donor, const PostData& data, int now)

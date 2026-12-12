@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <vector>
-#include "patterns/command/command.h"
+#include "patterns/command/command.hpp"
 using namespace std;
 
 // Invoker: runs commands and keeps the successful ones on a stack for undo.

@@ -1,11 +1,11 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "test_helper.h"
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "patterns/strategy/pickup_strategy.h"
+#include "test_helper.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "patterns/strategy/pickup_strategy.hpp"
 using namespace std;
 
 // Test-only strategy: always picks the first request (real strategies come in step 8).

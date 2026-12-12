@@ -1,9 +1,9 @@
 #include <memory>
-#include "test_helper.h"
-#include "common/errors.h"
-#include "models/food_post.h"
-#include "models/users.h"
-#include "repository/post_repository.h"
+#include "test_helper.hpp"
+#include "common/errors.hpp"
+#include "models/food_post.hpp"
+#include "models/users.hpp"
+#include "repository/post_repository.hpp"
 using namespace std;
 
 static PostData bakeryData() {
