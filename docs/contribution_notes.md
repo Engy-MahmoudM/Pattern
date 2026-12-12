@@ -4,23 +4,40 @@ Each member writes **5 to 8 sentences** about their own work, in their own words
 Do not copy from here; the slots are intentionally empty. Suggested points: what you owned, one
 design decision you made or can defend, one bug or problem you solved, and what you reviewed.
 
-Spec section 18 ownership (adjust to what really happened):
+Spec section 18 ownership. Each member is the main author of one of the five core patterns
+(Factory, State, Observer, Strategy, Decorator), plus one more pattern or part of similar size.
+This matches section 11 of `Savr_Report.docx`.
 
 | Member | Owns (main author) | GUI part | Also reviews |
 |---|---|---|---|
-| A | State, Strategy (and Command) | Board tab | Chain |
-| B | Factory, Observer (and Adapter) | Receiver and Users tabs | State |
-| C | Chain of Responsibility, Facade, protocol router (and Decorator) | Donor tab, Time tab, `backend_client.py` | Observer |
+| Mary Nabil | State, Command | Board tab, Time tab | Observer |
+| Engy Mahmoud | Observer, Adapter, protocol router | Receiver tab | Strategy |
+| Maria Malak | Strategy (and urgency mode), Chain of Responsibility | Donor tab, `form_helpers.py`, `sidebar.py` | Factory |
+| Lilian Ehab | Decorator, Facade | `backend_client.py`, `main.py` | State |
+| Lougin Hisham | Factory, models (`FoodPost`, users), `PostRepository` | Users tab, `theme.py` | Decorator |
 
-## Member A: _name_
+Why these pairs: undo (Command) works through the states' `undoResolve`/`undoCancel`; Observer
+decides who is told and Adapter decides how; Chain and Strategy are the two rule sets in the claim
+flow; the Factory builds the model classes; the Facade wires every pattern together. Reviews go
+round in a ring, so every core pattern is understood by two people.
+
+## Mary Nabil
 
 _(5-8 sentences)_
 
-## Member B: _name_
+## Engy Mahmoud
 
 _(5-8 sentences)_
 
-## Member C: _name_
+## Maria Malak
+
+_(5-8 sentences)_
+
+## Lilian Ehab
+
+_(5-8 sentences)_
+
+## Lougin Hisham
 
 _(5-8 sentences)_
 
